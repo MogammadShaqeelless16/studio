@@ -164,6 +164,7 @@ export function RoboFaceLiveClient() {
 
   useEffect(() => {
     if(audioUrl && audioRef.current) {
+        audioRef.current.src = audioUrl;
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
     }
   }, [audioUrl]);
@@ -231,7 +232,7 @@ export function RoboFaceLiveClient() {
 
   return (
     <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <audio ref={audioRef} src={audioUrl || ''} />
+      <audio ref={audioRef} src={audioUrl ?? undefined} />
       <div className="w-full flex flex-col items-center gap-6">
         <Card className="w-full aspect-video overflow-hidden shadow-2xl shadow-primary/10 border-primary/20">
           <CardContent ref={containerRef} className="p-0 relative w-full h-full bg-black flex items-center justify-center">
@@ -311,3 +312,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
