@@ -21,7 +21,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
 
   const isTalking = animation === 'talking';
   const isThinking = animation === 'thinking';
-  const isAngry = animation === 'angry' || isEyeRolling;
+  const isAngry = animation === 'angry';
   const isHappy = animation === 'happy';
   const isOffline = animation === 'offline';
   const isCurious = animation === 'curious';
@@ -33,7 +33,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
   if (isTalking) mouthHeight = 8;
   else if (animation === 'mouthOpen' || isShocked) mouthHeight = 16;
   else if (animation === 'smile' || isHappy) mouthHeight = 4;
-  else if (isAngry || isSad || isEyeRolling) mouthHeight = 2;
+  else if (isAngry || isSad) mouthHeight = 2;
 
 
   let eyebrowLeftY = 30;
@@ -41,11 +41,14 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
   let eyebrowLeftRotation = 0;
   let eyebrowRightRotation = 0;
 
-  if (isAngry || isEyeRolling) {
+  if (isAngry) {
     eyebrowLeftY = 32;
     eyebrowRightY = 32;
     eyebrowLeftRotation = 10;
     eyebrowRightRotation = -10;
+  } else if (isEyeRolling) {
+    eyebrowLeftY = 28; // Raise eyebrows
+    eyebrowRightY = 28;
   } else if (isHappy) {
     eyebrowLeftY = 28;
     eyebrowRightY = 28;
