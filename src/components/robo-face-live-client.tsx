@@ -9,25 +9,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState, ConversationHistory } from '@/lib/types';
-import { getConversationalResponse, getAudio } from '@/app/actions';
+import { getConversationalResponse, getAudio, getRobotAnimation } from '@/app/actions';
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
 import { DebugControls } from './debug-controls';
-
-const getAnimationFromInput = (input: {
-  blink: boolean;
-  smile: number;
-  mouthOpen: number;
-  angry: number;
-  happy: number;
-}): AnimationState => {
-  if (input.blink) return 'blink';
-  if (input.angry > 0.7) return 'angry';
-  if (input.happy > 0.7) return 'happy';
-  if (input.mouthOpen > 0.5) return 'mouthOpen';
-  if (input.smile > 0.5) return 'smile';
-  return 'neutral';
-};
 
 
 export function RoboFaceLiveClient() {
@@ -56,6 +41,8 @@ export function RoboFaceLiveClient() {
   const animationFrameRef = useRef<number>();
   const lastBlinkTimeRef = useRef(0);
   const talkingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
 
   const { toast } = useToast();
@@ -127,6 +114,9 @@ export function RoboFaceLiveClient() {
         if (talkingIntervalRef.current) {
             clearInterval(talkingIntervalRef.current);
         }
+        if (detectionIntervalRef.current) {
+            clearInterval(detectionIntervalRef.current);
+        }
     }
 
   }, [toast]);
@@ -141,9 +131,9 @@ export function RoboFaceLiveClient() {
       if (isListening) {
         stopListening();
       }
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+
     } else {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
@@ -310,6 +300,7 @@ export function RoboFaceLiveClient() {
   useEffect(() => {
     if (!isDetecting || !isCameraOn || !containerRef.current) {
          if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+         if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
          return;
     };
 
@@ -324,10 +315,37 @@ export function RoboFaceLiveClient() {
     const currentContainer = containerRef.current;
     currentContainer.addEventListener('mousemove', handleMouseMove);
 
-    const detect = () => {
-       // Stop detection if audio is playing or AI is thinking
+    // AI-based detection runs less frequently
+    detectionIntervalRef.current = setInterval(async () => {
+      if (!videoRef.current || !canvasRef.current || (audioRef.current && !audioRef.current.paused) || isThinking) {
+        return;
+      }
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const photoDataUri = canvas.toDataURL('image/jpeg');
+        try {
+          const result = await getRobotAnimation({ photoDataUri });
+          if (result && result.animation) {
+             if (!talkingIntervalRef.current) { // Don't override talking animation
+                setAnimationState(result.animation);
+             }
+          }
+        } catch (error) {
+          console.error("Facial expression detection failed:", error);
+        }
+      }
+    }, 2000); // Run every 2 seconds to avoid rate limiting
+
+
+    // High-frequency updates (eye tracking, blinking)
+    const animate = () => {
        if ((audioRef.current && !audioRef.current.paused) || isThinking) {
-           animationFrameRef.current = requestAnimationFrame(detect);
+           animationFrameRef.current = requestAnimationFrame(animate);
            return;
        };
 
@@ -335,54 +353,28 @@ export function RoboFaceLiveClient() {
       setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
       
       const currentTime = performance.now();
-      
-      // Handle Blinking
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
-      // Blink roughly every 6 seconds (10 blinks per minute)
       const shouldBlink = timeSinceLastBlink > 5000 + Math.random() * 2000;
       
       if (shouldBlink) {
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
-          // Important: Reset to neutral after blink so other expressions can take over
           setTimeout(() => setAnimationState('neutral'), 200); 
-      } else if (animationState !== 'blink') {
-         // Handle other expressions if not blinking
-        const smile = Math.max(0, (x - 0.5) * 2);
-        const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
-        const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
-        const happy = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "happy"
-
-        const input = {
-            blink: false, 
-            smile, 
-            mouthOpen,
-            angry,
-            happy,
-        };
-        
-        // Only set animation if not currently talking
-        if (!talkingIntervalRef.current) {
-          const newAnimation = getAnimationFromInput(input);
-          // Set state only if it changes to prevent re-renders
-          setAnimationState(prev => prev === newAnimation ? prev : newAnimation);
-        }
       }
       
-      animationFrameRef.current = requestAnimationFrame(detect);
+      animationFrameRef.current = requestAnimationFrame(animate);
     }
     
-    detect();
+    animate();
 
     return () => {
       if (currentContainer) {
         currentContainer.removeEventListener('mousemove', handleMouseMove);
       }
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isDetecting, isCameraOn, animationState, isThinking]);
+  }, [isDetecting, isCameraOn, isThinking]);
   
   if (!isMounted) {
     return (
@@ -395,6 +387,7 @@ export function RoboFaceLiveClient() {
   return (
     <div className="w-full h-full flex flex-col">
       <audio ref={audioRef} src={audioUrl || undefined} />
+      <canvas ref={canvasRef} className="hidden" />
       <header className="p-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-gradient-to-r from-primary to-accent rounded-md flex items-center justify-center text-primary-foreground font-bold">R</div>

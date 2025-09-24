@@ -1,6 +1,7 @@
 
 'use server';
 
+import { mapFacialExpression } from '@/ai/flows/facial-expression-mapping';
 import type { FacialExpressionMappingInput, FacialExpressionMappingOutput } from '@/ai/schemas/facial-expression-schema';
 import {
   generateStory,
@@ -38,5 +39,15 @@ export async function getConversationalResponse(input: ConversationalInput): Pro
     console.error('Error in getConversationalResponse:', e);
     // Re-throw the original error message for better debugging on the client
     throw new Error(`Could not get conversational response: ${e.message}`);
+  }
+}
+
+export async function getRobotAnimation(input: FacialExpressionMappingInput): Promise<FacialExpressionMappingOutput> {
+  try {
+    const result = await mapFacialExpression(input);
+    return result;
+  } catch (e: any) {
+    console.error('Error in getRobotAnimation:', e);
+    throw new Error(`Could not get robot animation: ${e.message}`);
   }
 }
