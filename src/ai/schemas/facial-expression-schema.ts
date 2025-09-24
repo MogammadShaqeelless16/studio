@@ -1,3 +1,4 @@
+
 import {z} from 'zod';
 import type { AnimationState } from '@/lib/types';
 
@@ -23,6 +24,8 @@ const animationStates: [AnimationState, ...AnimationState[]] = [
     'happy',
     'offline',
     'curious',
+    'sad',
+    'shocked',
 ];
 
 export const FacialExpressionMappingOutputSchema = z.object({

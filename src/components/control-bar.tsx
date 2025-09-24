@@ -10,9 +10,10 @@ interface ControlBarProps {
   isListening: boolean;
   toggleCamera: () => void;
   toggleListening: () => void;
+  endCall: () => void;
 }
 
-export function ControlBar({ isCameraOn, isListening, toggleCamera, toggleListening }: ControlBarProps) {
+export function ControlBar({ isCameraOn, isListening, toggleCamera, toggleListening, endCall }: ControlBarProps) {
   return (
     <div className="absolute bottom-0 left-1/2 -translate-x-1/2 p-4 z-30">
         <div className="flex items-center justify-center gap-3 rounded-full bg-secondary/80 backdrop-blur-sm p-3 border border-secondary">
@@ -39,7 +40,7 @@ export function ControlBar({ isCameraOn, isListening, toggleCamera, toggleListen
             </Tooltip>
              <Tooltip>
                 <TooltipTrigger asChild>
-                    <Button onClick={toggleCamera} variant="destructive" size="icon" className="rounded-full w-16 h-12">
+                    <Button onClick={endCall} variant="destructive" size="icon" className="rounded-full w-16 h-12">
                         <PhoneOff />
                     </Button>
                 </TooltipTrigger>

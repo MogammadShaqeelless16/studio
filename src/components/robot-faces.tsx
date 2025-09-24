@@ -24,12 +24,15 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
   const isHappy = animation === 'happy';
   const isOffline = animation === 'offline';
   const isCurious = animation === 'curious';
+  const isSad = animation === 'sad';
+  const isShocked = animation === 'shocked';
+
 
   let mouthHeight = 2;
   if(isTalking) mouthHeight = 8;
-  else if (animation === 'mouthOpen') mouthHeight = 12;
+  else if (animation === 'mouthOpen' || isShocked) mouthHeight = 16;
   else if (animation === 'smile' || isHappy) mouthHeight = 4;
-  else if (isAngry) mouthHeight = 2;
+  else if (isAngry || isSad) mouthHeight = 2;
 
 
   let eyebrowLeftY = 30;
@@ -47,13 +50,21 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
     eyebrowRightY = 28;
   } else if (isCurious) {
     eyebrowLeftY = 28;
+  } else if (isSad) {
+    eyebrowLeftY = 33;
+    eyebrowRightY = 33;
+    eyebrowLeftRotation = -8;
+    eyebrowRightRotation = 8;
+  } else if (isShocked) {
+      eyebrowLeftY = 27;
+      eyebrowRightY = 27;
   }
 
 
   return (
     <svg
       viewBox="0 0 100 100"
-      className={cn('w-full h-full', transitionClass, isOffline ? 'opacity-40' : 'opacity-100', className)}
+      className={cn('w-full h-full relative', transitionClass, isOffline ? 'opacity-40' : 'opacity-100', className)}
       aria-label="Cortex robot face"
     >
       <defs>
@@ -64,7 +75,36 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <style>
+          {`
+            @keyframes float-zzz {
+              0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+              100% { transform: translateY(-20px) rotate(10deg); opacity: 0; }
+            }
+            .zzz-1 { animation: float-zzz 2s ease-out infinite; animation-delay: 0s; }
+            .zzz-2 { animation: float-zzz 2s ease-out infinite; animation-delay: 0.5s; }
+            .zzz-3 { animation: float-zzz 2s ease-out infinite; animation-delay: 1s; }
+          `}
+        </style>
       </defs>
+
+      {/* Sleeping ZZZs */}
+      {isOffline && (
+        <g fill="hsl(var(--primary))" fontSize="8" fontWeight="bold" fontFamily="monospace">
+          <text x="75" y="30" className="zzz-1">Z</text>
+          <text x="80" y="25" className="zzz-2">z</text>
+          <text x="85" y="20" className="zzz-3">z</text>
+        </g>
+      )}
+
+      {/* Thinking Bubble */}
+      {isThinking && (
+          <g fill="none" stroke="hsl(var(--primary))" strokeWidth="1">
+            <circle cx="80" cy="20" r="8" filter="url(#cortex-glow)" />
+            <circle cx="72" cy="30" r="4" />
+            <circle cx="65" cy="35" r="2" />
+          </g>
+      )}
 
       {/* Eyebrows */}
        <g fill="hsl(var(--primary))" className={cn(transitionClass, isThinking && 'animate-pulse' )}>
@@ -90,8 +130,10 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
        <g className={transitionClass}>
         {isHappy || animation === 'smile' ? (
             <path d={`M 30 75 Q 50 ${75 + (isHappy ? 10 : (eyePosition.x > 0 ? eyePosition.x * 10 : 0))} 70 75`} stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
+        ) : isSad ? (
+            <path d="M 30 80 Q 50 70 70 80" stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
         ) : (
-            <rect x="30" y={75 - mouthHeight / 2} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" transformOrigin="center" className={transitionClass}/>
+            <rect x="30" y={78 - mouthHeight / 2} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" transformOrigin="center" className={transitionClass}/>
         )}
       </g>
     </svg>

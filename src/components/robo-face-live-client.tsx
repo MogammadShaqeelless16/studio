@@ -44,9 +44,15 @@ export function RoboFaceLiveClient() {
   const eyeTargetRef = useRef({ x: 0, y: 0 });
   const lastEyeMoveTimeRef = useRef(0);
   const lastSmileTimeRef = useRef(0);
+  const wakeUpSequenceRef = useRef<NodeJS.Timeout[]>([]);
 
 
   const { toast } = useToast();
+
+  const clearWakeUpSequence = useCallback(() => {
+    wakeUpSequenceRef.current.forEach(clearTimeout);
+    wakeUpSequenceRef.current = [];
+  }, []);
 
   useEffect(() => {
     setIsMounted(true);
@@ -118,26 +124,36 @@ export function RoboFaceLiveClient() {
         if (detectionIntervalRef.current) {
             clearInterval(detectionIntervalRef.current);
         }
+        clearWakeUpSequence();
     }
 
-  }, [toast]);
+  }, [toast, clearWakeUpSequence]);
+
+  const endCall = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      (videoRef.current.srcObject as MediaStream).getTracks().forEach((track) => track.stop());
+    }
+    setIsCameraOn(false);
+    setIsDetecting(false);
+    if (isListening) {
+      stopListening();
+    }
+    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+
+    // Sad then sleep sequence
+    setAnimationState('sad');
+    setTimeout(() => {
+        setAnimationState('offline');
+    }, 2000);
+  };
 
   const toggleCamera = async () => {
     if (isCameraOn) {
-      if (videoRef.current && videoRef.current.srcObject) {
-        (videoRef.current.srcObject as MediaStream).getTracks().forEach((track) => track.stop());
-      }
-      setIsCameraOn(false);
-      setIsDetecting(false);
-      if (isListening) {
-        stopListening();
-      }
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
-      if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
-      setAnimationState('offline'); // Go to sleep
-
+        endCall();
     } else {
       try {
+        clearWakeUpSequence();
         setAnimationState('neutral'); // Wake up
         await new Promise(r => setTimeout(r, 100)); // Give it a moment to render
         setAnimationState('blink');
@@ -250,6 +266,35 @@ export function RoboFaceLiveClient() {
         setIsGenerating(false);
       }
     }
+  };
+
+  const handleWakeUp = () => {
+    if (animationState !== 'offline' || wakeUpSequenceRef.current.length > 0) return;
+  
+    const sequence = [
+      () => setAnimationState('shocked'), // 1. Shocked
+      () => { // 2. Look around
+        eyeTargetRef.current = { x: -1.5, y: -0.5 };
+        setTimeout(() => eyeTargetRef.current = { x: 1.5, y: 0 }, 500);
+        setTimeout(() => eyeTargetRef.current = { x: 0, y: 0 }, 1000);
+      },
+      () => setAnimationState('sad'), // 3. Sad
+      () => setAnimationState('thinking'), // 4. Thinking bubble
+      () => setAnimationState('offline'), // 5. Back to sleep
+    ];
+  
+    const timeouts = [
+      setTimeout(sequence[0], 0),
+      setTimeout(sequence[1], 500),
+      setTimeout(sequence[2], 2000),
+      setTimeout(sequence[3], 4000),
+      setTimeout(sequence[4], 7000),
+    ];
+    
+    wakeUpSequenceRef.current = timeouts;
+    setTimeout(() => {
+        wakeUpSequenceRef.current = [];
+    }, 7500);
   };
 
   useEffect(() => {
@@ -441,7 +486,7 @@ export function RoboFaceLiveClient() {
                 )}
             </div>
             
-            <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
+            <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center" onClick={handleWakeUp}>
                 <RobotFace robotId={selectedRobotId} animation={animationState} eyePosition={eyePosition} />
                 {transcript && <p className="absolute bottom-4 left-4 text-white bg-black/50 p-2 rounded">{transcript}</p>}
             </div>
@@ -458,6 +503,7 @@ export function RoboFaceLiveClient() {
               isListening={isListening}
               toggleCamera={toggleCamera}
               toggleListening={toggleListening}
+              endCall={endCall}
             />
         </main>
         

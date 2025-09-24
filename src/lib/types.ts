@@ -29,7 +29,9 @@ export type AnimationState =
   | 'angry'
   | 'happy'
   | 'offline'
-  | 'curious';
+  | 'curious'
+  | 'sad'
+  | 'shocked';
   
 export type ConversationHistory = {
   role: 'user' | 'model';
