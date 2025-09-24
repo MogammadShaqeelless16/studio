@@ -51,10 +51,9 @@ export function RoboFaceLiveClient() {
   const { isListening, transcript, toggleListening, startListening, stopListening } = useSpeechRecognition({
     onTranscript: handleNewTranscript,
     onStart: () => {
-      setIsListening(true);
       setLastSpokenTime(performance.now());
     },
-    onEnd: () => setIsListening(false),
+    onEnd: () => { /* isListening is handled internally by the hook */ },
     onError: (e) => {
          toast({
             variant: 'destructive',
@@ -364,3 +363,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
