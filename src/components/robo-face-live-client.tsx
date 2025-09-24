@@ -2,19 +2,19 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Camera, CameraOff, Mic, MicOff, Video, Share2, AlertTriangle, Loader2, BookOpen } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff, MessageSquare, PanelLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { FaceSelector } from './face-selector';
 import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState } from '@/lib/types';
 import { ROBOTS } from '@/lib/types';
 import { getRobotAnimation, getConversationalResponse, getAudio } from '@/app/actions';
-import { Whiteboard } from './whiteboard';
-import { Input } from './ui/input';
+import { cn } from '@/lib/utils';
+import { ControlBar } from './control-bar';
+import { SidePanel } from './side-panel';
 
 export function RoboFaceLiveClient() {
   const [isMounted, setIsMounted] = useState(false);
@@ -24,10 +24,11 @@ export function RoboFaceLiveClient() {
   const [isListening, setIsListening] = useState(false);
   const [selectedRobotId, setSelectedRobotId] = useState<RobotId>(ROBOTS[0].id);
   const [animationState, setAnimationState] = useState<AnimationState>('neutral');
-  const [userInput, setUserInput] = useState('');
   const [storyContent, setStoryContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -48,7 +49,6 @@ export function RoboFaceLiveClient() {
 
       recognitionRef.current.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
-        setUserInput(transcript);
         handleConversation(transcript);
       };
 
@@ -126,17 +126,9 @@ export function RoboFaceLiveClient() {
       }
     }
   };
-  
-  const handleShare = () => {
-    toast({
-      title: 'Feature Coming Soon!',
-      description: 'Recording and sharing will be available in a future update.',
-    });
-  };
 
   const handleConversation = async (query?: string) => {
-    const currentQuery = query || userInput;
-    if (!currentQuery) {
+    if (!query) {
       toast({
         variant: 'destructive',
         title: 'No Input',
@@ -144,20 +136,28 @@ export function RoboFaceLiveClient() {
       });
       return;
     }
-    setIsGenerating(true);
-    setStoryContent('');
+    
+    setIsThinking(true); // Shows thinking indicator on button
     setAudioUrl(null);
+    
+    // Only set the main loader for teaching intent
+    const isAnticipatingLesson = query.toLowerCase().includes('teach') || query.toLowerCase().includes('about');
+    if (isAnticipatingLesson) {
+      setIsGenerating(true);
+      setStoryContent('');
+    }
 
     try {
-      const result = await getConversationalResponse({ query: currentQuery });
+      const result = await getConversationalResponse({ query });
       
       const responseText = result.response;
       if (result.intent === 'teach') {
         setStoryContent(responseText);
+        setIsGenerating(true); // Keep it true until audio loads
       } else {
-        // For chat or introductions, we can just show it as a toast or a temporary message
         toast({ title: "Robo Says:", description: responseText });
-        setStoryContent(''); // Clear whiteboard for non-teaching responses
+        setStoryContent('');
+        setIsGenerating(false); // Not a lesson, so stop main loader
       }
       
       const audioResult = await getAudio({ text: responseText });
@@ -170,8 +170,9 @@ export function RoboFaceLiveClient() {
         title: 'Error during conversation',
         description: 'Could not get a response. Please try again.',
       });
-    } finally {
       setIsGenerating(false);
+    } finally {
+      setIsThinking(false);
     }
   };
 
@@ -179,8 +180,13 @@ export function RoboFaceLiveClient() {
     if(audioUrl && audioRef.current) {
         audioRef.current.src = audioUrl;
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
+        if (isGenerating) {
+            // If we were in a loading state for a lesson, turn it off now that audio is ready.
+            setIsGenerating(false);
+        }
     }
-  }, [audioUrl]);
+  }, [audioUrl, isGenerating]);
+  
 
   useEffect(() => {
     const audioEl = audioRef.current;
@@ -220,7 +226,6 @@ export function RoboFaceLiveClient() {
       const { x, y } = mousePosRef.current;
       const input = {
         blink: Math.random() < 0.05,
-        // Let's make smile more reactive to horizontal mouse movement
         smile: x > 0.6 ? (x - 0.6) * 2 : (x < 0.4 ? (0.4 - x) * 2 : 0),
         mouthOpen: Math.random() < 0.1 ? Math.random() : 0,
         eyeGazeX: (x - 0.5) * 2,
@@ -229,7 +234,7 @@ export function RoboFaceLiveClient() {
 
       const result = await getRobotAnimation(input);
       setAnimationState(result.robotFaceAnimation);
-    }, 200); // Increased frequency for smoother animation
+    }, 200);
 
     return () => {
       clearInterval(detectionInterval);
@@ -240,15 +245,35 @@ export function RoboFaceLiveClient() {
   }, [isDetecting, isCameraOn]);
   
   if (!isMounted) {
-    return <Skeleton className="w-full max-w-2xl h-[600px]" />;
+    return (
+      <div className="flex items-center justify-center h-full w-full">
+        <Skeleton className="w-full max-w-4xl h-[600px]" />
+      </div>
+    );
   }
 
   return (
-    <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div className="w-full h-full flex flex-col">
       <audio ref={audioRef} src={audioUrl ?? undefined} />
-      <div className="w-full flex flex-col items-center gap-6">
-        <Card className="w-full aspect-video overflow-hidden shadow-2xl shadow-primary/10 border-primary/20">
-          <CardContent ref={containerRef} className="p-0 relative w-full h-full bg-black flex items-center justify-center">
+      <header className="p-4 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-gradient-to-r from-primary to-accent rounded-md flex items-center justify-center text-primary-foreground font-bold">R</div>
+            <h1 className="font-headline text-xl font-bold tracking-tighter">
+              RoboFace Live
+            </h1>
+        </div>
+        <div>
+          <Button variant="ghost" size="icon" onClick={() => setIsSidePanelOpen(p => !p)}>
+            {isSidePanelOpen ? <X /> : <PanelLeft />}
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex-1 flex overflow-hidden">
+        <main 
+          ref={containerRef}
+          className="flex-1 flex flex-col items-center justify-center p-4 transition-all duration-300 ease-in-out relative bg-black/90"
+        >
             <video ref={videoRef} autoPlay playsInline muted className={`absolute top-0 left-0 w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-10' : 'opacity-0'}`} />
             {!isCameraOn && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
@@ -256,71 +281,34 @@ export function RoboFaceLiveClient() {
                 <p className="mt-4">Camera is off</p>
               </div>
             )}
-            <div className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none p-4 z-20">
-                <div className="w-1/2 h-1/2">
-                  <RobotFace robotId={selectedRobotId} animation={animationState} />
-                </div>
-              </div>
-          </CardContent>
-        </Card>
-        
-        {error && (
-          <Alert variant="destructive" className="w-full">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+            <div className="w-full h-full max-w-md max-h-md aspect-square flex items-center justify-center pointer-events-none p-4 z-20">
+              <RobotFace robotId={selectedRobotId} animation={animationState} />
+            </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <Button onClick={toggleCamera} variant="outline" size="lg">
-            {isCameraOn ? <CameraOff className="mr-2" /> : <Camera className="mr-2" />}
-            {isCameraOn ? 'End Call' : 'Start Call'}
-          </Button>
-           <Button onClick={toggleListening} variant={isListening ? "destructive" : "outline"} size="lg" disabled={!isCameraOn}>
-            {isListening ? <MicOff className="mr-2" /> : <Mic className="mr-2" />}
-            {isListening ? 'Stop Listening' : 'Start Listening'}
-            {isListening && <span className="ml-2 w-3 h-3 bg-red-500 rounded-full animate-pulse" />}
-          </Button>
-          <Button onClick={handleShare} variant="secondary" size="lg" disabled>
-            <Video className="mr-2" />
-            Record
-          </Button>
-          <Button onClick={handleShare} variant="secondary" size="lg" disabled>
-            <Share2 className="mr-2" />
-            Share
-          </Button>
-        </div>
+            {error && (
+              <Alert variant="destructive" className="absolute bottom-20 left-4 right-4 w-auto max-w-md mx-auto z-30">
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
-        <div className="w-full pt-4">
-          <FaceSelector selectedRobotId={selectedRobotId} onSelectRobot={handleSelectRobot} disabled={isDetecting} />
-        </div>
-
-        <div className="text-xs text-muted-foreground mt-4 text-center">
-          Note: Face detection is simulated. Smile by moving your mouse left or right. The AI listens automatically when the call starts.
-        </div>
-      </div>
-      <div className="w-full flex flex-col items-center gap-6">
-        <Card className="w-full h-full min-h-[400px] lg:min-h-0">
-          <CardContent className="p-4 h-full">
-            <Whiteboard content={storyContent} isLoading={isGenerating} />
-          </CardContent>
-        </Card>
-        <div className="w-full flex items-center gap-2">
-            <Input
-              type="text"
-              placeholder="What do you want to learn about?"
-              value={userInput}
-              onChange={(e) => setUserInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleConversation()}
-              disabled={isGenerating}
-              className="flex-grow"
+            <ControlBar
+              isCameraOn={isCameraOn}
+              isListening={isListening}
+              toggleCamera={toggleCamera}
+              toggleListening={toggleListening}
             />
-            <Button onClick={() => handleConversation()} disabled={isGenerating} size="lg">
-              {isGenerating ? <Loader2 className="mr-2 animate-spin" /> : <BookOpen className="mr-2" />}
-              {isGenerating ? 'Thinking...' : 'Ask'}
-            </Button>
-          </div>
+        </main>
+        
+        <SidePanel
+          isOpen={isSidePanelOpen}
+          isGenerating={isGenerating}
+          isThinking={isThinking}
+          storyContent={storyContent}
+          selectedRobotId={selectedRobotId}
+          onSelectRobot={handleSelectRobot}
+          onConversation={handleConversation}
+        />
       </div>
     </div>
   );
