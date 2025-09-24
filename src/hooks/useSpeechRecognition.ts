@@ -16,6 +16,26 @@ export function useSpeechRecognition({ onTranscript, onStart, onEnd, onError }: 
   
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const restartTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const stopListening = useCallback(() => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+  }, []);
+
+  const startListening = useCallback(() => {
+    if (recognitionRef.current && !isListening) {
+      try {
+        recognitionRef.current.start();
+      } catch (e) {
+        // It's common for start() to be called again before it has fully stopped,
+        // which throws an error. We can often safely ignore it.
+        console.warn("Could not start recognition (may already be starting):", e);
+      }
+    }
+  }, [isListening]);
+
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -37,6 +57,7 @@ export function useSpeechRecognition({ onTranscript, onStart, onEnd, onError }: 
 
     recognition.onresult = (event) => {
       if (speechTimeoutRef.current) clearTimeout(speechTimeoutRef.current);
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
 
       let finalTranscript = '';
       let interimTranscript = '';
@@ -53,16 +74,19 @@ export function useSpeechRecognition({ onTranscript, onStart, onEnd, onError }: 
         speechTimeoutRef.current = setTimeout(() => {
           onTranscript(finalTranscript.trim());
           setTranscript('');
+          stopListening();
         }, 1500); // 1.5 seconds of silence
       }
     };
 
     recognition.onerror = (event) => {
       console.error('Speech recognition error:', event.error);
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+       if (event.error === 'network') {
+        onError?.('Network error. Speech recognition unavailable.');
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
         onError?.(event.error);
       }
-      setIsListening(false);
+      // Don't set isListening to false here, onend will handle it.
     };
 
     recognition.onend = () => {
@@ -72,24 +96,16 @@ export function useSpeechRecognition({ onTranscript, onStart, onEnd, onError }: 
     };
 
     recognitionRef.current = recognition;
-
-  }, [onTranscript, onStart, onEnd, onError]);
-
-  const startListening = useCallback(() => {
-    if (recognitionRef.current && !isListening) {
-      try {
-        recognitionRef.current.start();
-      } catch (e) {
-        console.error("Could not start recognition:", e);
-      }
+    
+    return () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+        if (speechTimeoutRef.current) clearTimeout(speechTimeoutRef.current);
+        if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
     }
-  }, [isListening]);
 
-  const stopListening = useCallback(() => {
-    if (recognitionRef.current && isListening) {
-      recognitionRef.current.stop();
-    }
-  }, [isListening]);
+  }, [onTranscript, onStart, onEnd, onError, stopListening]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {

@@ -27,6 +27,7 @@ export function RoboFaceLiveClient() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
   const [conversationHistory, setConversationHistory] = useState<ConversationHistory[]>([]);
+  const [lastSpokenTime, setLastSpokenTime] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -49,7 +50,10 @@ export function RoboFaceLiveClient() {
   const { isCameraOn, error: cameraError, toggleCamera, endCall } = useCamera(videoRef);
   const { isListening, transcript, toggleListening, startListening, stopListening } = useSpeechRecognition({
     onTranscript: handleNewTranscript,
-    onStart: () => setIsListening(true),
+    onStart: () => {
+      setIsListening(true);
+      setLastSpokenTime(performance.now());
+    },
     onEnd: () => setIsListening(false),
     onError: (e) => {
          toast({
@@ -66,13 +70,15 @@ export function RoboFaceLiveClient() {
     eyePosition, 
     faceBoundingBox, 
     isEyeRolling,
-    triggerEyeRoll 
+    triggerEyeRoll,
+    triggerWink
   } = useFaceAnimation({
     videoRef,
     isCameraOn,
     isThinking,
     isAudioPlaying: !!audioUrl,
     isListening,
+    lastSpokenTime
   });
   
   useEffect(() => {
@@ -88,6 +94,7 @@ export function RoboFaceLiveClient() {
       return;
     }
     
+    setLastSpokenTime(performance.now());
     console.log(`Handling conversation for query: "${query}"`);
     if(isListening) stopListening();
 
@@ -141,6 +148,7 @@ export function RoboFaceLiveClient() {
     setAnimationState('happy'); // Happy to see you!
     await new Promise(r => setTimeout(r, 1500));
     setAnimationState('neutral');
+    setLastSpokenTime(performance.now());
     startListening();
   }
 
@@ -203,6 +211,7 @@ export function RoboFaceLiveClient() {
     const audioEl = audioRef.current;
     if (audioEl) {
       const handlePlay = () => {
+        setLastSpokenTime(performance.now());
         if (talkingIntervalRef.current) clearInterval(talkingIntervalRef.current);
         talkingIntervalRef.current = setInterval(() => {
             setAnimationState(prev => prev === 'mouthOpen' ? 'talking' : 'mouthOpen');
@@ -216,6 +225,7 @@ export function RoboFaceLiveClient() {
         setAnimationState('neutral');
         handleConversationEnd();
         if (isCameraOn && !isListening) {
+            setLastSpokenTime(performance.now());
             startListening();
         }
       }
@@ -346,7 +356,8 @@ export function RoboFaceLiveClient() {
             <DebugControls 
               setAnimationState={setAnimationState} 
               onSay={handleConversation} 
-              triggerEyeRoll={triggerEyeRoll} 
+              triggerEyeRoll={triggerEyeRoll}
+              triggerWink={triggerWink} 
             />
         </SidePanel>
       </div>

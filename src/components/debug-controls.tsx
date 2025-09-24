@@ -8,22 +8,25 @@ interface DebugControlsProps {
     setAnimationState: React.Dispatch<React.SetStateAction<AnimationState>>;
     onSay: (text: string) => void;
     triggerEyeRoll: () => void;
+    triggerWink: () => void;
 }
 
-export function DebugControls({ setAnimationState, onSay, triggerEyeRoll }: DebugControlsProps) {
-    const animations: AnimationState[] = ['neutral', 'blink', 'smile', 'mouthOpen', 'talking', 'thinking', 'angry', 'happy'];
+export function DebugControls({ setAnimationState, onSay, triggerEyeRoll, triggerWink }: DebugControlsProps) {
+    const animations: AnimationState[] = ['neutral', 'blink', 'smile', 'mouthOpen', 'talking', 'thinking', 'angry', 'happy', 'sad', 'curious'];
     const samplePhrases = [
         "Hello there!",
         "How are you?",
-        "Tell me a joke.",
         "Teach me about space.",
         "What is the meaning of life?",
     ];
 
-    const handleAnimationClick = (anim: AnimationState | 'eye-roll') => {
+    const handleAnimationClick = (anim: AnimationState | 'eye-roll' | 'wink') => {
         if (anim === 'eye-roll') {
             triggerEyeRoll();
-        } else {
+        } else if (anim === 'wink') {
+            triggerWink();
+        }
+        else {
             setAnimationState(anim);
         }
     }
@@ -40,6 +43,9 @@ export function DebugControls({ setAnimationState, onSay, triggerEyeRoll }: Debu
                     ))}
                      <Button variant="outline" size="sm" onClick={() => handleAnimationClick('eye-roll')}>
                         Eye Roll
+                    </Button>
+                     <Button variant="outline" size="sm" onClick={() => handleAnimationClick('wink')}>
+                        Wink
                     </Button>
                 </div>
             </div>
