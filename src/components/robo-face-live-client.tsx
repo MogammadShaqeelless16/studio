@@ -43,9 +43,9 @@ export function RoboFaceLiveClient() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = false;
+      recognition.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-US';
+      recognition.current.lang = 'en-US';
 
       recognitionRef.current.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
@@ -272,19 +272,22 @@ export function RoboFaceLiveClient() {
       <div className="flex-1 flex overflow-hidden">
         <main 
           ref={containerRef}
-          className="flex-1 flex flex-col items-center justify-center p-4 transition-all duration-300 ease-in-out relative bg-black/90"
+          className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 transition-all duration-300 ease-in-out relative bg-black/90"
         >
-            <video ref={videoRef} autoPlay playsInline muted className={`absolute top-0 left-0 w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-10' : 'opacity-0'}`} />
-            {!isCameraOn && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
-                <CameraOff size={64} />
-                <p className="mt-4">Camera is off</p>
-              </div>
-            )}
-            <div className="w-full h-full max-w-md max-h-md aspect-square flex items-center justify-center pointer-events-none p-4 z-20">
-              <RobotFace robotId={selectedRobotId} animation={animationState} />
+            <div className="relative w-full h-full aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
+                <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-100' : 'opacity-0'}`} />
+                {!isCameraOn && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
+                    <CameraOff size={64} />
+                    <p className="mt-4">Your camera is off</p>
+                </div>
+                )}
             </div>
-
+            
+            <div className="relative w-full h-full aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
+                <RobotFace robotId={selectedRobotId} animation={animationState} />
+            </div>
+            
             {error && (
               <Alert variant="destructive" className="absolute bottom-20 left-4 right-4 w-auto max-w-md mx-auto z-30">
                 <AlertTitle>Error</AlertTitle>
