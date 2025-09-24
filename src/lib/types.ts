@@ -43,3 +43,8 @@ export type AnimationState =
   | 'lookDown'
   | 'talking'
   | string;
+  
+export type ConversationHistory = {
+  role: 'user' | 'model';
+  text: string;
+};

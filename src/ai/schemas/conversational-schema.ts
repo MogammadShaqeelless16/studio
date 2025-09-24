@@ -1,7 +1,15 @@
 import { z } from 'zod';
 
+export const ConversationHistorySchema = z.object({
+  role: z.enum(['user', 'model']),
+  text: z.string(),
+});
+export type ConversationHistory = z.infer<typeof ConversationHistorySchema>;
+
+
 export const ConversationalInputSchema = z.object({
-  query: z.string().describe('The user\'s input or question.'),
+  query: z.string().describe("The user's input or question."),
+  history: z.array(ConversationHistorySchema).describe('The history of the conversation.'),
 });
 export type ConversationalInput = z.infer<typeof ConversationalInputSchema>;
 

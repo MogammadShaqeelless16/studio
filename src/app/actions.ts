@@ -46,6 +46,7 @@ export async function getAudio(input: TextToSpeechInput): Promise<TextToSpeechOu
 
 export async function getConversationalResponse(input: ConversationalInput): Promise<ConversationalOutput> {
   try {
+    console.log("Getting conversational response for:", input.query);
     const result = await converse(input);
     return result;
   } catch (e) {
