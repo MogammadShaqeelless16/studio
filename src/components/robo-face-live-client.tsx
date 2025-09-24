@@ -340,7 +340,7 @@ export function RoboFaceLiveClient() {
       const wave = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "wave"
 
       const input = {
-          blink: shouldBlink,
+          blink: false, // Blink is handled separately now
           smile: smile, 
           mouthOpen: mouthOpen,
           angry: angry,
@@ -350,15 +350,9 @@ export function RoboFaceLiveClient() {
       if (animationState !== 'talking' && animationState !== 'thinking') {
         const newAnimation = getAnimationFromInput(input);
         
-        // Let blink override neutral, but reset after a short time
-        if (newAnimation === 'blink') {
+        if (shouldBlink) {
             setAnimationState('blink');
-            setTimeout(() => {
-                // Only reset if we are still in the blink state
-                if (animationState === 'blink') {
-                   setAnimationState('neutral');
-                }
-            }, 200);
+            setTimeout(() => setAnimationState('neutral'), 200); 
         } else if (animationState !== 'blink') {
              setAnimationState(newAnimation);
         }
