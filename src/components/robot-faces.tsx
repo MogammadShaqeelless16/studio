@@ -43,9 +43,6 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
   } else if (isHappy) {
     eyebrowLeftY = 28;
     eyebrowRightY = 28;
-  } else if (animation === 'lookUp') {
-    eyebrowLeftY = 28;
-    eyebrowRightY = 28;
   }
 
 
@@ -74,12 +71,12 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
       {/* Eyes */}
       <g>
         {/* Left Eye */}
-        <g transform="translate(25, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+        <g transform="translate(25, 45)" className={cn(animation === 'neutral' && 'animate-pulse-subtle')}>
           <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
           <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
         </g>
         {/* Right Eye */}
-        <g transform="translate(55, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+        <g transform="translate(55, 45)" className={cn(animation === 'neutral' && 'animate-pulse-subtle')}>
           <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
           <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
         </g>
@@ -88,7 +85,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
       {/* Mouth */}
        <g className={transitionClass}>
         {isHappy || animation === 'smile' ? (
-            <path d={`M 30 75 Q 50 ${75 + (isHappy ? 10 : (eyePosition.x * 10))} 70 75`} stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
+            <path d={`M 30 75 Q 50 ${75 + (isHappy ? 10 : (eyePosition.x > 0 ? eyePosition.x * 10 : 0))} 70 75`} stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
         ) : (
             <rect x="30" y={75 - mouthHeight / 2} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" transformOrigin="center" className={transitionClass}/>
         )}
@@ -96,5 +93,3 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
     </svg>
   );
 }
-
-    

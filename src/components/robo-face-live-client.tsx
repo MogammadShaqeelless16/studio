@@ -265,7 +265,7 @@ export function RoboFaceLiveClient() {
     } else if (animationState === 'thinking' && !isThinking) {
       setAnimationState('neutral');
     }
-  }, [isThinking, animationState]);
+  }, [isThinking]);
 
 
   useEffect(() => {
@@ -323,7 +323,8 @@ export function RoboFaceLiveClient() {
     const currentContainer = containerRef.current;
     currentContainer.addEventListener('mousemove', handleMouseMove);
 
-    const detect = async () => {
+    const detect = () => {
+       // Stop detection if audio is playing or AI is thinking
        if ((audioRef.current && !audioRef.current.paused) || isThinking) {
            animationFrameRef.current = requestAnimationFrame(detect);
            return;
@@ -333,16 +334,19 @@ export function RoboFaceLiveClient() {
       setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
       
       const currentTime = performance.now();
+      
+      // Handle Blinking
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
-
-      const shouldBlink = timeSinceLastBlink > 4000 + Math.random() * 4000;
+      // Blink roughly every 6 seconds (10 blinks per minute)
+      const shouldBlink = timeSinceLastBlink > 5000 + Math.random() * 2000;
       
       if (shouldBlink) {
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
+          // Important: Reset to neutral after blink so other expressions can take over
           setTimeout(() => setAnimationState('neutral'), 200); 
       } else if (animationState !== 'blink') {
-         // Simulated expressions based on mouse position
+         // Handle other expressions if not blinking
         const smile = Math.max(0, (x - 0.5) * 2);
         const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
         const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
@@ -350,15 +354,17 @@ export function RoboFaceLiveClient() {
 
         const input = {
             blink: false, 
-            smile: smile, 
-            mouthOpen: mouthOpen,
-            angry: angry,
-            happy: happy,
+            smile, 
+            mouthOpen,
+            angry,
+            happy,
         };
-
+        
+        // Only set animation if not currently talking
         if (!talkingIntervalRef.current) {
           const newAnimation = getAnimationFromInput(input);
-          setAnimationState(newAnimation);
+          // Set state only if it changes to prevent re-renders
+          setAnimationState(prev => prev === newAnimation ? prev : newAnimation);
         }
       }
       
@@ -451,5 +457,3 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
-
-    
