@@ -37,3 +37,5 @@ export type ConversationHistory = {
   role: 'user' | 'model';
   text: string;
 };
+
+export type Point = { x: number; y: number };
