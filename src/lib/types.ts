@@ -41,4 +41,5 @@ export type AnimationState =
   | 'lookRight'
   | 'lookUp'
   | 'lookDown'
+  | 'talking'
   | string;

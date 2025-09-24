@@ -15,6 +15,14 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
   const isLookingX = animation === 'lookLeft' || animation === 'lookRight';
   const isLookingY = animation === 'lookUp' || animation === 'lookDown';
 
+  let mouthPath = 'M 35 78 L 65 78'; // neutral
+  if (animation === 'smile') {
+    mouthPath = 'M 35 75 Q 50 85, 65 75';
+  } else if (animation === 'mouthOpen' || animation === 'talking') {
+    mouthPath = 'M 40 78 C 45 82, 55 82, 60 78';
+  }
+
+
   return (
     <svg
       viewBox="0 0 100 100"
@@ -51,12 +59,12 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
 
       {/* Mouth */}
       <path
-        d={animation === 'smile' ? 'M 35 75 Q 50 85, 65 75' : animation === 'mouthOpen' ? 'M 40 78 C 45 82, 55 82, 60 78' : 'M 35 78 L 65 78'}
+        d={mouthPath}
         stroke="hsl(var(--primary))"
         strokeWidth="1.5"
         fill="none"
         strokeLinecap="round"
-        className={transitionClass}
+        className={animation === 'talking' ? 'animate-pulse-mouth' : transitionClass}
       />
     </svg>
   );
@@ -64,6 +72,7 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
 
 export function GlitchFace({ animation, className }: RobotFaceProps) {
   const isBlinking = animation === 'blink';
+  const isTalking = animation === 'talking';
   return (
     <svg
       viewBox="0 0 100 100"
@@ -73,7 +82,7 @@ export function GlitchFace({ animation, className }: RobotFaceProps) {
       <defs>
         <filter id="glitch-filter">
           <feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="3" result="turbulence" />
-          <feDisplacementMap in="SourceGraphic" in2="turbulence" scale={animation === 'mouthOpen' ? 3 : 0.5} xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="turbulence" scale={animation === 'mouthOpen' || isTalking ? 3 : 0.5} xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
       
@@ -89,7 +98,7 @@ export function GlitchFace({ animation, className }: RobotFaceProps) {
         {/* Mouth */}
         <polyline points={animation === 'smile' ? "30 70, 40 80, 60 80, 70 70" : "30 75, 70 75"} stroke="hsl(var(--accent))" strokeWidth="3" fill="none" className={transitionClass} />
         
-        {animation === 'mouthOpen' && <rect x="35" y="70" width="30" height="10" fill="hsl(var(--accent))" className={transitionClass} />}
+        {(animation === 'mouthOpen' || isTalking) && <rect x="35" y="70" width="30" height="10" fill="hsl(var(--accent))" className={isTalking ? 'animate-pulse-mouth-fill' : transitionClass} />}
       </g>
     </svg>
   );
@@ -103,6 +112,9 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
     animation === 'lookUp' ? 'translateY(-3px)' :
     animation === 'lookDown' ? 'translateY(3px)' :
     '';
+
+  const isTalking = animation === 'talking';
+  const mouthHeight = isTalking || animation === 'mouthOpen' ? 8 : (animation === 'smile' ? 3 : 1.5);
 
   return (
     <svg
@@ -131,7 +143,7 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
       </g>
       
       {/* Mouth */}
-      <rect x="30" y="75" width="40" height={animation === 'mouthOpen' ? 8 : (animation === 'smile' ? 3 : 1.5)} rx="2" fill="hsl(var(--primary))" className={transitionClass} transformOrigin="center" style={{ transform: animation === 'smile' ? 'scaleY(1.5)' : '' }} />
+      <rect x="30" y="75" width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" className={isTalking ? 'animate-pulse-mouth-fill' : transitionClass} transformOrigin="center" style={{ transform: animation === 'smile' ? 'scaleY(1.5)' : '' }} />
     </svg>
   );
 }
