@@ -1,3 +1,4 @@
+
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -88,14 +89,6 @@ export default {
             height: '0',
           },
         },
-        'pulse-mouth': {
-            '0%, 100%': { strokeDasharray: '20 10', strokeDashoffset: '0'},
-            '50%': { strokeDasharray: '10 20', strokeDashoffset: '-10'},
-        },
-        'pulse-mouth-fill': {
-            '0%, 100%': { transform: 'scaleY(0.8)', opacity: '0.8' },
-            '50%': { transform: 'scaleY(1.1)', opacity: '1' },
-        },
         'pulse-subtle': {
             '0%, 100%': { opacity: '1' },
             '50%': { opacity: '0.9' },
@@ -116,8 +109,6 @@ export default {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'pulse-mouth': 'pulse-mouth 1s ease-in-out infinite',
-        'pulse-mouth-fill': 'pulse-mouth-fill 0.5s ease-in-out infinite alternate',
         'pulse-subtle': 'pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'glitch-fast': 'glitch-fast 0.5s linear infinite',
       },
@@ -125,3 +116,5 @@ export default {
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
+
+    

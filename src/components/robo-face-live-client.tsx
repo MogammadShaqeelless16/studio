@@ -56,6 +56,8 @@ export function RoboFaceLiveClient() {
   const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const animationFrameRef = useRef<number>();
   const lastBlinkTimeRef = useRef(0);
+  const talkingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
 
   const { toast } = useToast();
 
@@ -122,6 +124,9 @@ export function RoboFaceLiveClient() {
     return () => {
         if (animationFrameRef.current) {
             cancelAnimationFrame(animationFrameRef.current);
+        }
+        if (talkingIntervalRef.current) {
+            clearInterval(talkingIntervalRef.current);
         }
     }
 
@@ -268,11 +273,18 @@ export function RoboFaceLiveClient() {
     const audioEl = audioRef.current;
     if (audioEl) {
       const handlePlay = () => {
-        console.log("Audio started playing.");
-        setAnimationState('talking');
+        console.log("Audio started playing, starting talking animation.");
+        if (talkingIntervalRef.current) clearInterval(talkingIntervalRef.current);
+        talkingIntervalRef.current = setInterval(() => {
+            setAnimationState(prev => prev === 'mouthOpen' ? 'neutral' : 'mouthOpen');
+        }, 150);
       }
       const handleEnded = () => {
-        console.log("Audio finished playing.");
+        console.log("Audio finished playing, stopping talking animation.");
+        if (talkingIntervalRef.current) {
+            clearInterval(talkingIntervalRef.current);
+            talkingIntervalRef.current = null;
+        }
         setAnimationState('neutral');
         // Restart listening after AI is done talking
         if (isCameraOn && !isListening) {
@@ -288,6 +300,9 @@ export function RoboFaceLiveClient() {
         audioEl.removeEventListener('play', handlePlay);
         audioEl.removeEventListener('ended', handleEnded);
         audioEl.removeEventListener('pause', handleEnded);
+        if (talkingIntervalRef.current) {
+            clearInterval(talkingIntervalRef.current);
+        }
       }
     }
   }, [isCameraOn, isListening]);
@@ -310,14 +325,10 @@ export function RoboFaceLiveClient() {
     currentContainer.addEventListener('mousemove', handleMouseMove);
 
     const detect = async () => {
-       if (audioRef.current && !audioRef.current.paused) {
+       if ((audioRef.current && !audioRef.current.paused) || isThinking) {
            animationFrameRef.current = requestAnimationFrame(detect);
            return;
        };
-       if (isThinking) {
-           animationFrameRef.current = requestAnimationFrame(detect);
-           return;
-       }
 
 
       const { x, y } = mousePosRef.current;
@@ -326,8 +337,8 @@ export function RoboFaceLiveClient() {
       const currentTime = performance.now();
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
 
-      // ~10 blinks per minute = 1 blink every 6 seconds.
-      const shouldBlink = timeSinceLastBlink > 6000 && Math.random() < 0.2;
+      // ~10 blinks per minute = 1 blink every 6 seconds. Add some randomness.
+      const shouldBlink = timeSinceLastBlink > 4000 && Math.random() < 0.05;
       
       if (shouldBlink) {
           lastBlinkTimeRef.current = currentTime;
@@ -340,14 +351,14 @@ export function RoboFaceLiveClient() {
       const wave = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "wave"
 
       const input = {
-          blink: false, // Blink is handled separately now
+          blink: false, 
           smile: smile, 
           mouthOpen: mouthOpen,
           angry: angry,
           wave: wave,
       };
 
-      if (animationState !== 'talking' && animationState !== 'thinking') {
+      if (!talkingIntervalRef.current) {
         const newAnimation = getAnimationFromInput(input);
         
         if (shouldBlink) {
@@ -447,3 +458,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
