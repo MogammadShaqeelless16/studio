@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "robot-1",
+      "description": "A friendly, classic robot face.",
+      "imageUrl": "https://images.unsplash.com/photo-1673255745677-e36f618550d1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxyb2JvdCUyMGZhY2V8ZW58MHx8fHwxNzU4NzExOTQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "robot face"
+    },
+    {
+      "id": "robot-2",
+      "description": "An edgy, futuristic cyborg head.",
+      "imageUrl": "https://images.unsplash.com/photo-1646753090067-610360f94f9b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Y3lib3JnJTIwaGVhZHxlbnwwfHx8fDE3NTg3NDAzMDV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cyborg head"
+    },
+    {
+      "id": "robot-3",
+      "description": "A cerebral android with a complex design.",
+      "imageUrl": "https://images.unsplash.com/photo-1543253959-c37da2a93e77?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxhbmRyb2lkJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzU4NjY5MDMxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "android portrait"
+    }
+  ]
 }
