@@ -44,7 +44,6 @@ export function RoboFaceLiveClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const eyeTargetRef = useRef({ x: 0, y: 0 });
   const lastEyeMoveTimeRef = useRef(0);
-  const lastSmileTimeRef = useRef(0);
   const wakeUpSequenceRef = useRef<NodeJS.Timeout[]>([]);
   const faceDetectorRef = useRef<any>(null);
 
@@ -455,16 +454,6 @@ export function RoboFaceLiveClient() {
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
           setTimeout(() => setAnimationState('neutral'), 200); 
-      }
-
-      // --- Random Smiling ---
-      const timeSinceLastSmile = currentTime - lastSmileTimeRef.current;
-      const shouldSmile = timeSinceLastSmile > 15000 + Math.random() * 15000; // every 15-30s
-
-      if (shouldSmile && animationState === 'neutral') {
-          lastSmileTimeRef.current = currentTime;
-          setAnimationState('smile');
-          setTimeout(() => setAnimationState('neutral'), 2000); // Smile for 2s
       }
       
       animationFrameRef.current = requestAnimationFrame(animate);
