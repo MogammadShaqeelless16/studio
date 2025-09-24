@@ -451,7 +451,7 @@ export function RoboFaceLiveClient() {
           onConversation={handleConversation}
           conversationHistory={conversationHistory}
         >
-            <DebugControls setAnimationState={setAnimationState} />
+            <DebugControls setAnimationState={setAnimationState} onSay={handleConversation} />
         </SidePanel>
       </div>
     </div>

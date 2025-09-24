@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import type { DebugControls } from './debug-controls';
 
 interface SidePanelProps {
   isOpen: boolean;
@@ -20,7 +21,7 @@ interface SidePanelProps {
   storyContent: string;
   onConversation: (query: string) => void;
   conversationHistory: ConversationHistory[];
-  children?: React.ReactNode;
+  children?: React.ReactElement<typeof DebugControls>;
 }
 
 export function SidePanel({
@@ -134,7 +135,7 @@ export function SidePanel({
                   </div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="p-4 pt-0">
-                  {children}
+                  {React.cloneElement(children, { onSay: onConversation })}
                 </CollapsibleContent>
              </Collapsible>
         )}
