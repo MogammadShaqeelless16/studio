@@ -26,11 +26,11 @@ Analyze the main emotion or gesture in this image:
 {{media url=photoDataUri}}
 
 Based on your analysis, choose ONE of the following animation states that best represents the most prominent expression in the image:
-- "happy": The person is clearly smiling or laughing.
+- "happy": The person is clearly smiling or laughing. If you see a hand raised in a "wave", classify it as happy.
 - "angry": The person looks angry, upset, or is making a frowning face.
-- "smile": The person has a slight smile.
+- "smile": The person has a slight, polite, or neutral smile.
 - "mouthOpen": The person's mouth is open, as if they are surprised or talking.
-- "curious": The person has a quizzical look, perhaps with a raised eyebrow.
+- "curious": The person has a quizzical look, perhaps with a raised eyebrow or a tilted head.
 - "neutral": The person has a neutral expression, or no other category clearly fits.
 
 Return only the single animation state as a JSON object.`,
@@ -53,4 +53,5 @@ export async function mapFacialExpression(
 ): Promise<FacialExpressionMappingOutput> {
   return mapFacialExpressionFlow(input);
 }
+
     

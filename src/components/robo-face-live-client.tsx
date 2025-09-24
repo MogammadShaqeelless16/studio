@@ -13,6 +13,7 @@ import { getConversationalResponse, getAudio, getRobotAnimation } from '@/app/ac
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
 import { DebugControls } from './debug-controls';
+import { cn } from '@/lib/utils';
 
 
 export function RoboFaceLiveClient() {
@@ -154,10 +155,12 @@ export function RoboFaceLiveClient() {
     } else {
       try {
         clearWakeUpSequence();
-        setAnimationState('neutral'); // Wake up
-        await new Promise(r => setTimeout(r, 100)); // Give it a moment to render
+        setAnimationState('neutral');
+        await new Promise(r => setTimeout(r, 100));
         setAnimationState('blink');
         await new Promise(r => setTimeout(r, 200));
+        setAnimationState('happy'); // Happy to see you!
+        await new Promise(r => setTimeout(r, 1500));
         setAnimationState('neutral');
 
 
@@ -453,6 +456,25 @@ export function RoboFaceLiveClient() {
       </div>
     );
   }
+  
+  const videoBorderColor = () => {
+    if (!isCameraOn) return 'border-transparent';
+    switch (animationState) {
+        case 'happy':
+        case 'smile':
+            return 'border-green-500 shadow-green-500/50';
+        case 'angry':
+            return 'border-red-500 shadow-red-500/50';
+        case 'curious':
+        case 'thinking':
+            return 'border-yellow-500 shadow-yellow-500/50';
+        case 'shocked':
+            return 'border-purple-500 shadow-purple-500/50';
+        default:
+            return 'border-blue-500 shadow-blue-500/50';
+    }
+    };
+
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -476,7 +498,7 @@ export function RoboFaceLiveClient() {
         <main 
           className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 transition-all duration-300 ease-in-out relative bg-black/90"
         >
-            <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
+            <div className={cn("relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center border-4 transition-all shadow-lg", videoBorderColor())}>
                 <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-100' : 'opacity-0'}`} />
                 {!isCameraOn && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
@@ -521,3 +543,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
