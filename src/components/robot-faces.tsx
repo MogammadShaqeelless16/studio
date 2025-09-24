@@ -41,8 +41,18 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
       className={cn('w-full h-full', className)}
       aria-label="Zorp robot face"
     >
+      <defs>
+        <filter id="zorp-glow">
+          <feGaussianBlur stdDeviation="1.5" result="coloredBlur" />
+          <feMerge>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
       {/* Eyebrows */}
-      <g stroke="hsl(var(--primary))" strokeWidth="2" fill="none" className={transitionClass}>
+      <g stroke="hsl(var(--primary))" strokeWidth="2" fill="none" className={cn(transitionClass, animation === 'thinking' && 'animate-pulse')}>
         <path d={eyebrowLeft} />
         <path d={eyebrowRight} />
       </g>
@@ -55,12 +65,12 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
         })`}
       >
         {/* Left Eye */}
-        <g transform="translate(30, 45)">
-           <path d="M 0 0 C 5 -10, 15 -10, 20 0 S 15 10, 10 10 S 5 10, 0 0" fill="hsl(var(--primary))" className={transitionClass} style={{ transform: animation === 'blink' ? 'scaleY(0.1)' : 'scaleY(1)', transformOrigin: 'center 5px' }}/>
+        <g transform="translate(30, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+           <path d="M 0 0 C 5 -10, 15 -10, 20 0 S 15 10, 10 10 S 5 10, 0 0" fill="hsl(var(--primary))" className={transitionClass} style={{ transform: animation === 'blink' ? 'scaleY(0.1)' : 'scaleY(1)', transformOrigin: 'center 5px' }} filter={animation === 'thinking' ? 'url(#zorp-glow)' : 'none'}/>
         </g>
         {/* Right Eye */}
-        <g transform="translate(70, 45)">
-           <path d="M 0 0 C 5 -10, 15 -10, 20 0 S 15 10, 10 10 S 5 10, 0 0" fill="hsl(var(--primary))" transform='scale(-1, 1)' className={transitionClass} style={{ transform: animation === 'blink' ? 'scaleY(0.1)' : 'scaleY(1)', transformOrigin: 'center 5px' }} />
+        <g transform="translate(70, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+           <path d="M 0 0 C 5 -10, 15 -10, 20 0 S 15 10, 10 10 S 5 10, 0 0" fill="hsl(var(--primary))" transform='scale(-1, 1)' className={transitionClass} style={{ transform: animation === 'blink' ? 'scaleY(0.1)' : 'scaleY(1)', transformOrigin: 'center 5px' }} filter={animation === 'thinking' ? 'url(#zorp-glow)' : 'none'}/>
         </g>
       </g>
 
@@ -80,6 +90,9 @@ export function ZorpFace({ animation, className }: RobotFaceProps) {
 export function GlitchFace({ animation, className }: RobotFaceProps) {
   const isBlinking = animation === 'blink';
   const isTalking = animation === 'talking';
+  const isThinking = animation === 'thinking';
+  const isIdle = animation === 'idle';
+
   let eyeFilter = '';
   if (animation === 'lookLeft') eyeFilter = 'url(#glitch-look-left)';
   if (animation === 'lookRight') eyeFilter = 'url(#glitch-look-right)';
@@ -87,13 +100,13 @@ export function GlitchFace({ animation, className }: RobotFaceProps) {
   return (
     <svg
       viewBox="0 0 100 100"
-      className={cn('w-full h-full overflow-visible', className)}
+      className={cn('w-full h-full overflow-visible', className, isThinking && 'animate-glitch-fast')}
       aria-label="Glitch robot face"
     >
       <defs>
         <filter id="glitch-main">
-          <feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="1" seed="5" result="turbulence" />
-          <feDisplacementMap in="SourceGraphic" in2="turbulence" scale={isTalking ? 2 : 0.5} xChannelSelector="R" yChannelSelector="G" />
+          <feTurbulence type="fractalNoise" baseFrequency={isIdle ? '0.8' : '1.5'} numOctaves="1" seed="5" result="turbulence" />
+          <feDisplacementMap in="SourceGraphic" in2="turbulence" scale={isTalking || isIdle ? 2 : 0.5} xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="glitch-look-left">
             <feOffset in="SourceGraphic" dx="-5" dy="0" />
@@ -134,6 +147,8 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
     '';
 
   const isTalking = animation === 'talking';
+  const isThinking = animation === 'thinking';
+
   let mouthHeight = 2;
   if(isTalking) mouthHeight = 8;
   else if (animation === 'mouthOpen') mouthHeight = 12;
@@ -146,8 +161,18 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
       className={cn('w-full h-full', className)}
       aria-label="Cortex robot face"
     >
+      <defs>
+        <filter id="cortex-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
       {/* Eyebrows */}
-       <g fill="hsl(var(--primary))" className={transitionClass}>
+       <g fill="hsl(var(--primary))" className={cn(transitionClass, isThinking && 'animate-pulse' )}>
         <rect x="25" y={animation === 'lookUp' ? 28 : 30} width="20" height="3" rx="1.5" />
         <rect x="55" y={animation === 'lookUp' ? 28 : 30} width="20" height="3" rx="1.5" />
       </g>
@@ -155,13 +180,13 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
       {/* Eyes */}
       <g>
         {/* Left Eye */}
-        <g transform="translate(25, 45)">
-          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} />
+        <g transform="translate(25, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
           <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
         </g>
         {/* Right Eye */}
-        <g transform="translate(55, 45)">
-          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} />
+        <g transform="translate(55, 45)" className={cn(animation === 'idle' && 'animate-pulse-subtle')}>
+          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
           <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
         </g>
       </g>

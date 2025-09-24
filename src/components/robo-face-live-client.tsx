@@ -20,6 +20,7 @@ const getAnimationFromInput = (input: {
   mouthOpen: number;
   eyeGazeX: number;
   eyeGazeY: number;
+  idle: boolean;
 }): AnimationState => {
   if (input.blink) return 'blink';
   if (input.mouthOpen > 0.5) return 'mouthOpen';
@@ -28,6 +29,7 @@ const getAnimationFromInput = (input: {
   if (input.eyeGazeX < -0.3) return 'lookLeft';
   if (input.eyeGazeY > 0.3) return 'lookDown';
   if (input.eyeGazeY < -0.3) return 'lookUp';
+  if (input.idle) return 'idle';
   return 'neutral';
 };
 
@@ -258,6 +260,14 @@ export function RoboFaceLiveClient() {
     }
   }, [audioUrl]);
   
+  useEffect(() => {
+    if (isThinking) {
+      setAnimationState('thinking');
+    } else if (animationState === 'thinking' && !isThinking) {
+      setAnimationState('neutral');
+    }
+  }, [isThinking, animationState]);
+
 
   useEffect(() => {
     const audioEl = audioRef.current;
@@ -309,6 +319,11 @@ export function RoboFaceLiveClient() {
            animationFrameRef.current = requestAnimationFrame(detect);
            return;
        };
+       if (isThinking) {
+           animationFrameRef.current = requestAnimationFrame(detect);
+           return;
+       }
+
 
       const { x, y } = mousePosRef.current;
       const smile = Math.max(0, (x - 0.5) * 2);
@@ -316,6 +331,7 @@ export function RoboFaceLiveClient() {
 
       const input = {
           blink: Math.random() < 0.05,
+          idle: Math.random() < 0.02,
           smile: smile, 
           mouthOpen: mouthOpen,
           eyeGazeX: (x - 0.5) * 2,
@@ -341,7 +357,7 @@ export function RoboFaceLiveClient() {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isDetecting, isCameraOn, animationState]);
+  }, [isDetecting, isCameraOn, animationState, isThinking]);
   
   if (!isMounted) {
     return (
@@ -417,5 +433,3 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
-
-    

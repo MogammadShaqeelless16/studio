@@ -42,6 +42,8 @@ export type AnimationState =
   | 'lookUp'
   | 'lookDown'
   | 'talking'
+  | 'thinking'
+  | 'idle'
   | string;
   
 export type ConversationHistory = {
