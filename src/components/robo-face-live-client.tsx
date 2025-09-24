@@ -22,7 +22,7 @@ export function RoboFaceLiveClient() {
   const [isDetecting, setIsDetecting] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [selectedRobotId, setSelectedRobotId] = useState<RobotId>('cortex');
-  const [animationState, setAnimationState] = useState<AnimationState>('neutral');
+  const [animationState, setAnimationState] = useState<AnimationState>('offline');
   const [storyContent, setStoryContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
@@ -134,9 +134,17 @@ export function RoboFaceLiveClient() {
       }
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+      setAnimationState('offline'); // Go to sleep
 
     } else {
       try {
+        setAnimationState('neutral'); // Wake up
+        await new Promise(r => setTimeout(r, 100)); // Give it a moment to render
+        setAnimationState('blink');
+        await new Promise(r => setTimeout(r, 200));
+        setAnimationState('neutral');
+
+
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -150,6 +158,7 @@ export function RoboFaceLiveClient() {
       } catch (err) {
         console.error('Camera access denied:', err);
         setError('Camera access denied. Please allow camera permissions in your browser settings.');
+        setAnimationState('offline');
       }
     }
   };
@@ -466,5 +475,3 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
-
-    

@@ -22,6 +22,8 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
   const isThinking = animation === 'thinking';
   const isAngry = animation === 'angry';
   const isHappy = animation === 'happy';
+  const isOffline = animation === 'offline';
+  const isCurious = animation === 'curious';
 
   let mouthHeight = 2;
   if(isTalking) mouthHeight = 8;
@@ -43,13 +45,15 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
   } else if (isHappy) {
     eyebrowLeftY = 28;
     eyebrowRightY = 28;
+  } else if (isCurious) {
+    eyebrowLeftY = 28;
   }
 
 
   return (
     <svg
       viewBox="0 0 100 100"
-      className={cn('w-full h-full', className)}
+      className={cn('w-full h-full', transitionClass, isOffline ? 'opacity-40' : 'opacity-100', className)}
       aria-label="Cortex robot face"
     >
       <defs>
@@ -71,14 +75,14 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
       {/* Eyes */}
       <g>
         {/* Left Eye */}
-        <g transform="translate(25, 45)" className={cn(animation === 'neutral' && 'animate-pulse-subtle')}>
-          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
-          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
+        <g transform="translate(25, 45)" className={cn(animation === 'neutral' && !isOffline && 'animate-pulse-subtle')}>
+          <rect width="20" height={animation === 'blink' || isOffline ? "1" : "12"} y={animation === 'blink' || isOffline ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
+          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' || isOffline ? 0 : 1 }} />
         </g>
         {/* Right Eye */}
-        <g transform="translate(55, 45)" className={cn(animation === 'neutral' && 'animate-pulse-subtle')}>
-          <rect width="20" height={animation === 'blink' ? "1" : "12"} y={animation === 'blink' ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
-          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' ? 0 : 1 }} />
+        <g transform="translate(55, 45)" className={cn(animation === 'neutral' && !isOffline && 'animate-pulse-subtle')}>
+          <rect width="20" height={animation === 'blink' || isOffline ? "1" : "12"} y={animation === 'blink' || isOffline ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
+          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, opacity: animation === 'blink' || isOffline ? 0 : 1 }} />
         </g>
       </g>
       

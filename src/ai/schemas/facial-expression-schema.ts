@@ -21,6 +21,8 @@ const animationStates: [AnimationState, ...AnimationState[]] = [
     'thinking',
     'angry',
     'happy',
+    'offline',
+    'curious',
 ];
 
 export const FacialExpressionMappingOutputSchema = z.object({
