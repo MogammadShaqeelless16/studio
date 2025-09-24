@@ -46,6 +46,7 @@ export function RoboFaceLiveClient() {
   const lastEyeMoveTimeRef = useRef(0);
   const lastSmileTimeRef = useRef(0);
   const wakeUpSequenceRef = useRef<NodeJS.Timeout[]>([]);
+  const faceDetectorRef = useRef<any>(null);
 
 
   const { toast } = useToast();
@@ -57,6 +58,19 @@ export function RoboFaceLiveClient() {
 
   useEffect(() => {
     setIsMounted(true);
+    // Initialize FaceDetector if supported
+    if ('FaceDetector' in window) {
+        try {
+            const detector = new (window as any).FaceDetector({ fastMode: true });
+            faceDetectorRef.current = detector;
+            console.log('FaceDetector API is supported and initialized.');
+        } catch (e) {
+            console.error('FaceDetector initialization failed:', e);
+        }
+    } else {
+        console.warn('FaceDetector API not supported. Falling back to AI for face presence detection.');
+    }
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       console.log('Speech Recognition API available.');
@@ -374,18 +388,31 @@ export function RoboFaceLiveClient() {
       const context = canvas.getContext('2d');
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const photoDataUri = canvas.toDataURL('image/jpeg');
-        try {
-          console.log("Detecting facial expression...");
-          const result = await getRobotAnimation({ photoDataUri });
-          if (result && result.animation) {
-             console.log("Detected animation state:", result.animation);
-             if (!talkingIntervalRef.current) { // Don't override talking animation
-                setAnimationState(result.animation);
-             }
-          }
-        } catch (error) {
-          console.error("Facial expression detection failed:", error);
+
+        let faceDetected = false;
+        if (faceDetectorRef.current) {
+            const faces = await faceDetectorRef.current.detect(canvas);
+            faceDetected = faces.length > 0;
+            console.log(`Local Face Detector: ${faceDetected ? 'Face(s) detected' : 'No face detected'}.`);
+        } else {
+            // Fallback for browsers that don't support FaceDetector API
+            faceDetected = true; 
+        }
+
+        if (faceDetected) {
+            const photoDataUri = canvas.toDataURL('image/jpeg');
+            try {
+              console.log("Face detected locally, now checking expression with AI...");
+              const result = await getRobotAnimation({ photoDataUri });
+              if (result && result.animation) {
+                 console.log("Detected animation state:", result.animation);
+                 if (!talkingIntervalRef.current) { // Don't override talking animation
+                    setAnimationState(result.animation);
+                 }
+              }
+            } catch (error) {
+              console.error("Facial expression detection failed:", error);
+            }
         }
       }
     }, 2000); // Run every 2 seconds to avoid rate limiting
@@ -545,5 +572,3 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
-
-    
