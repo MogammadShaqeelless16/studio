@@ -16,35 +16,23 @@ import {
 } from '@/ai/schemas/conversational-schema';
 import { generateStory } from './story-flow';
 
-const introductionPrompt = ai.definePrompt({
-  name: 'introductionPrompt',
-  input: { schema: z.object({}) },
-  output: { schema: ConversationalOutputSchema },
-  prompt: `You are a friendly and helpful AI learning companion. Introduce yourself briefly. Explain that you can teach concepts in a story-driven way. Mention that the user can ask you to explain any topic. Keep it concise, friendly, and engaging. Your response should just be the introduction text.`,
-});
-
 const conversationalPrompt = ai.definePrompt({
   name: 'conversationalPrompt',
   input: { schema: ConversationalInputSchema },
   output: { schema: ConversationalOutputSchema },
-  prompt: `You are a friendly and helpful AI learning companion.
-  A user has said the following: "{{query}}"
+  prompt: `You are a friendly and helpful AI learning companion. A user has said the following: "{{query}}"
 
-  Analyze the user's query and determine the intent.
-  - If the user is asking you to introduce yourself (e.g., "who are you?", "introduce yourself"), set the 'intent' to "introduction".
-  - If the user is asking you to teach them about a specific topic (e.g., "teach me about black holes", "what is photosynthesis?"), set the 'intent' to "teach" and extract the topic into the 'topic' field.
-  - If the user is just having a casual conversation, greeting you, or saying something that isn't a direct command, set the 'intent' to "chat" and provide a brief, friendly response in the 'response' field.
+Analyze the user's query and determine the intent, then generate an appropriate response.
 
-  Your response should only be the JSON output.
-  `,
+1.  **Introduction Intent**: If the user is asking you to introduce yourself (e.g., "who are you?", "what can you do?"), set 'intent' to "introduction". Your response should be a brief, friendly introduction explaining that you can teach concepts in a story-driven way.
+
+2.  **Teaching Intent**: If the user is asking you to teach them about a specific topic (e.g., "teach me about black holes", "what is photosynthesis?"), set 'intent' to "teach". Extract the topic into the 'topic' field. Your 'response' should be a short, simple story explaining the topic for a 10-year-old, with a clear beginning, middle, and end.
+
+3.  **Chat Intent**: If the user is having a casual conversation, greeting you, or saying something that isn't a direct request for a lesson or introduction, set 'intent' to "chat". Your 'response' should be a brief, friendly, and conversational reply.
+
+Your output must be only the JSON object based on these rules.
+`,
 });
-
-const chatPrompt = ai.definePrompt({
-    name: 'chatPrompt',
-    input: { schema: z.object({ query: z.string() }) },
-    output: { schema: z.object({ response: z.string() }) },
-    prompt: `You are a friendly AI companion. The user said: "{{query}}". Respond in a brief, friendly, and conversational manner.`,
-  });
 
 const converseFlow = ai.defineFlow(
   {
@@ -53,43 +41,33 @@ const converseFlow = ai.defineFlow(
     outputSchema: ConversationalOutputSchema,
   },
   async (input) => {
-    // Check for "introduce yourself" intent first
-    if (/who are you|introduce yourself/i.test(input.query)) {
-      const { output } = await introductionPrompt({});
-      return {
-        intent: 'introduction',
-        response: output!.response,
-        topic: null,
-      };
-    }
+    const { output } = await conversationalPrompt(input);
 
-    const { output: intentOutput } = await conversationalPrompt(input);
-
-    if (intentOutput?.intent === 'teach' && intentOutput.topic) {
-      const storyResult = await generateStory({ topic: intentOutput.topic });
+    // The single prompt now handles everything. If it identifies a topic,
+    // we confirm the intent is 'teach'.
+    if (output?.intent === 'teach' && output.topic) {
       return {
         intent: 'teach',
-        response: storyResult.story,
-        topic: intentOutput.topic,
+        response: output.response,
+        topic: output.topic,
       };
-    }
-    
-    if (intentOutput?.intent === 'introduction') {
-        const { output } = await introductionPrompt({});
-        return {
-          intent: 'introduction',
-          response: output!.response,
-          topic: null,
-        };
     }
 
-    // Default to chat
-    const { output: chatOutput } = await chatPrompt(input);
-    return {
-        intent: 'chat',
-        response: chatOutput!.response,
+    // For introduction or chat, the prompt directly generates the response.
+    if (output?.intent === 'introduction' || output?.intent === 'chat') {
+      return {
+        intent: output.intent,
+        response: output.response,
         topic: null,
       };
+    }
+
+    // Fallback in case the model's response is unexpected.
+    return {
+      intent: 'chat',
+      response: "I'm not sure how to respond to that, but I'm here to chat or teach you about a topic!",
+      topic: null,
+    };
   }
 );
 
