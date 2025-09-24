@@ -55,24 +55,13 @@ export function RoboFaceLiveClient() {
           videoRef.current.srcObject = stream;
         }
         setIsCameraOn(true);
+        setIsDetecting(true); // Auto-start detection
         setError(null);
       } catch (err) {
         console.error('Camera access denied:', err);
         setError('Camera access denied. Please allow camera permissions in your browser settings.');
       }
     }
-  };
-
-  const toggleDetection = () => {
-    if (!isCameraOn) {
-      toast({
-        variant: 'destructive',
-        title: 'Camera is Off',
-        description: 'Please turn on the camera first to start detection.',
-      });
-      return;
-    }
-    setIsDetecting(!isDetecting);
   };
   
   const handleShare = () => {
@@ -153,7 +142,7 @@ export function RoboFaceLiveClient() {
       <div className="w-full flex flex-col items-center gap-6">
         <Card className="w-full aspect-video overflow-hidden shadow-2xl shadow-primary/10 border-primary/20">
           <CardContent ref={containerRef} className="p-0 relative w-full h-full bg-black flex items-center justify-center">
-            <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-100' : 'opacity-0'}`} />
+            <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover transition-opacity opacity-0`} />
             {!isCameraOn && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
                 <CameraOff size={64} />
@@ -181,11 +170,7 @@ export function RoboFaceLiveClient() {
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button onClick={toggleCamera} variant="outline" size="lg">
             {isCameraOn ? <CameraOff className="mr-2" /> : <Camera className="mr-2" />}
-            {isCameraOn ? 'Turn Off Camera' : 'Turn On Camera'}
-          </Button>
-          <Button onClick={toggleDetection} disabled={!isCameraOn} size="lg" className="bg-accent hover:bg-accent/80 text-accent-foreground">
-            {isDetecting ? <Pause className="mr-2" /> : <Play className="mr-2" />}
-            {isDetecting ? 'Pause Detection' : 'Start Detection'}
+            {isCameraOn ? 'End Call' : 'Start Call'}
             {isDetecting && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
           </Button>
           <Button onClick={handleShare} variant="secondary" size="lg" disabled>
