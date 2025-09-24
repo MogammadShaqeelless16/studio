@@ -2,9 +2,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Camera, CameraOff, Mic, MicOff, MessageSquare, PanelLeft, X } from 'lucide-react';
+import { CameraOff, PanelLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -12,7 +11,6 @@ import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState, ConversationHistory } from '@/lib/types';
 import { ROBOTS } from '@/lib/types';
 import { getRobotAnimation, getConversationalResponse, getAudio } from '@/app/actions';
-import { cn } from '@/lib/utils';
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
 
@@ -62,31 +60,32 @@ export function RoboFaceLiveClient() {
         }
 
         let finalTranscript = '';
-        let interimTranscript = '';
         for (let i = 0; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-                finalTranscript += event.results[i][0].transcript;
-            } else {
-                interimTranscript += event.results[i][0].transcript;
-            }
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            setTranscript(prev => prev + event.results[i][0].transcript);
+          }
         }
-        console.log('Interim transcript:', interimTranscript);
-        setTranscript(finalTranscript + interimTranscript);
+        setTranscript(finalTranscript);
 
-
-        speechTimeoutRef.current = setTimeout(() => {
-            console.log('User finished speaking.');
-            handleConversation(finalTranscript.trim());
-        }, 1500); // 1.5 seconds of silence
+        if (finalTranscript.trim()) {
+          speechTimeoutRef.current = setTimeout(() => {
+              console.log('User finished speaking.');
+              handleConversation(finalTranscript.trim());
+          }, 1500); // 1.5 seconds of silence
+        }
       };
 
       recognitionRef.current.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
-        toast({
-          variant: 'destructive',
-          title: 'Speech Recognition Error',
-          description: event.error,
-        });
+        if (event.error !== 'no-speech') {
+            toast({
+              variant: 'destructive',
+              title: 'Speech Recognition Error',
+              description: event.error,
+            });
+        }
         setIsListening(false);
       };
 
@@ -111,7 +110,7 @@ export function RoboFaceLiveClient() {
       setIsCameraOn(false);
       setIsDetecting(false);
       if (isListening) {
-        toggleListening();
+        stopListening();
       }
     } else {
       try {
@@ -123,13 +122,29 @@ export function RoboFaceLiveClient() {
         }
         setIsCameraOn(true);
         setIsDetecting(true);
-        toggleListening(); 
+        startListening();
         setError(null);
       } catch (err) {
         console.error('Camera access denied:', err);
         setError('Camera access denied. Please allow camera permissions in your browser settings.');
       }
     }
+  };
+
+  const startListening = () => {
+     if (!recognitionRef.current) return;
+      try {
+        console.log('Starting speech recognition.');
+        recognitionRef.current.start();
+      } catch (e) {
+        console.error("Could not start recognition (might already be running):", e);
+      }
+  };
+
+  const stopListening = () => {
+    if (!recognitionRef.current) return;
+    console.log('Stopping speech recognition.');
+    recognitionRef.current.stop();
   };
 
   const toggleListening = () => {
@@ -143,16 +158,9 @@ export function RoboFaceLiveClient() {
     }
 
     if (isListening) {
-      console.log('Stopping speech recognition manually.');
-      recognitionRef.current.stop();
-      setIsListening(false);
+      stopListening();
     } else {
-      try {
-        console.log('Starting speech recognition manually.');
-        recognitionRef.current.start();
-      } catch (e) {
-        console.error("Could not start recognition (might already be running):", e);
-      }
+      startListening();
     }
   };
 
@@ -164,7 +172,7 @@ export function RoboFaceLiveClient() {
     console.log(`Handling conversation for query: "${query}"`);
     setTranscript('');
     if (speechTimeoutRef.current) clearTimeout(speechTimeoutRef.current);
-    if(recognitionRef.current && isListening) recognitionRef.current.stop();
+    if(isListening) stopListening();
 
     setIsThinking(true);
     setAudioUrl(null);
@@ -179,15 +187,13 @@ export function RoboFaceLiveClient() {
     try {
       const result = await getConversationalResponse({ query, history: conversationHistory });
       const responseText = result.response;
+      console.log('AI Response:', responseText);
       setConversationHistory(prev => [...prev, { role: 'model', text: responseText }]);
       
       if (result.intent === 'teach') {
         setStoryContent(responseText);
-        setIsGenerating(true);
       } else {
-        toast({ title: "Robo Says:", description: responseText });
         setStoryContent('');
-        setIsGenerating(false);
       }
       
       console.log("Generating audio for response...");
@@ -205,6 +211,9 @@ export function RoboFaceLiveClient() {
     } finally {
       console.log("Finished handling conversation.");
       setIsThinking(false);
+      if (isGenerating && isAnticipatingLesson) {
+        setIsGenerating(false);
+      }
     }
   };
 
@@ -213,11 +222,8 @@ export function RoboFaceLiveClient() {
         console.log("Playing audio...");
         audioRef.current.src = audioUrl;
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
-        if (isGenerating) {
-            setIsGenerating(false);
-        }
     }
-  }, [audioUrl, isGenerating]);
+  }, [audioUrl]);
   
 
   useEffect(() => {
@@ -231,8 +237,8 @@ export function RoboFaceLiveClient() {
         console.log("Audio finished playing.");
         setAnimationState('neutral');
         // Restart listening after AI is done talking
-        if (isCameraOn) {
-            toggleListening();
+        if (isCameraOn && !isListening) {
+            startListening();
         }
       }
       
@@ -246,7 +252,7 @@ export function RoboFaceLiveClient() {
         audioEl.removeEventListener('pause', handleEnded);
       }
     }
-  }, [audioRef, isCameraOn]);
+  }, [isCameraOn, isListening]);
 
   useEffect(() => {
     if (!isDetecting || !isCameraOn || !containerRef.current) return;
@@ -267,16 +273,26 @@ export function RoboFaceLiveClient() {
 
       // Simulate smiling when mouse is on the right, and looking around
       const { x, y } = mousePosRef.current;
+      const smile = Math.max(0, (x - 0.5) * 2);
+
       const input = {
           blink: Math.random() < 0.05,
-          smile: Math.max(0, (x - 0.5) * 2), // Smile when moving mouse to the right
+          smile: smile, 
           mouthOpen: 0,
           eyeGazeX: (x - 0.5) * 2,
           eyeGazeY: (y - 0.5) * 2,
       };
 
       const result = await getRobotAnimation(input);
-      setAnimationState(result.robotFaceAnimation);
+      // Don't override talking animation
+      if (animationState !== 'talking') {
+        if (smile > 0.1) {
+            setAnimationState('smile');
+        } else {
+            setAnimationState(result.robotFaceAnimation);
+        }
+      }
+
     }, 200);
 
     return () => {
@@ -285,7 +301,7 @@ export function RoboFaceLiveClient() {
         currentContainer.removeEventListener('mousemove', handleMouseMove);
       }
     };
-  }, [isDetecting, isCameraOn]);
+  }, [isDetecting, isCameraOn, animationState]);
   
   if (!isMounted) {
     return (
@@ -297,7 +313,7 @@ export function RoboFaceLiveClient() {
 
   return (
     <div className="w-full h-full flex flex-col">
-      <audio ref={audioRef} src={audioUrl ?? undefined} />
+      <audio ref={audioRef} />
       <header className="p-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-gradient-to-r from-primary to-accent rounded-md flex items-center justify-center text-primary-foreground font-bold">R</div>
@@ -355,8 +371,11 @@ export function RoboFaceLiveClient() {
           selectedRobotId={selectedRobotId}
           onSelectRobot={handleSelectRobot}
           onConversation={handleConversation}
+          conversationHistory={conversationHistory}
         />
       </div>
     </div>
   );
 }
+
+    
