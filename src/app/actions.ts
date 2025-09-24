@@ -1,10 +1,14 @@
+
 'use server';
 
 import {
   mapFacialExpressions,
-  type FacialExpressionMappingInput,
-  type FacialExpressionMappingOutput,
 } from '@/ai/flows/facial-expression-mapping';
+import type { FacialExpressionMappingInput, FacialExpressionMappingOutput } from '@/ai/schemas/facial-expression-schema';
+import {
+  generateStory,
+} from '@/ai/flows/story-flow';
+import type { GenerateStoryInput, GenerateStoryOutput } from '@/ai/schemas/story-schema';
 
 export async function getRobotAnimation(
   input: FacialExpressionMappingInput
@@ -17,4 +21,11 @@ export async function getRobotAnimation(
     // Return a default/fallback animation in case of an error
     return { robotFaceAnimation: 'neutral' };
   }
+}
+
+export async function getStory(
+  input: GenerateStoryInput
+): Promise<GenerateStoryOutput> {
+  const result = await generateStory(input);
+  return result;
 }

@@ -4,30 +4,10 @@
  * @fileOverview Maps user facial expressions to robot face animations.
  *
  * - mapFacialExpressions - A function that takes facial expression data and returns corresponding robot face animations.
- * - FacialExpressionMappingInput - The input type for the mapFacialExpressions function.
- * - FacialExpressionMappingOutput - The return type for the mapFacialExpressions function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const FacialExpressionMappingInputSchema = z.object({
-  blink: z.boolean().describe('Whether the user is blinking.'),
-  smile: z.number().describe('The intensity of the user\'s smile (0-1).'),
-  mouthOpen: z.number().describe('The degree to which the user\'s mouth is open (0-1).'),
-  eyeGazeX: z.number().describe('The horizontal gaze direction of the user\'s eyes (-1 to 1).'),
-  eyeGazeY: z.number().describe('The vertical gaze direction of the user\'s eyes (-1 to 1).'),
-});
-export type FacialExpressionMappingInput = z.infer<
-  typeof FacialExpressionMappingInputSchema
->;
-
-const FacialExpressionMappingOutputSchema = z.object({
-  robotFaceAnimation: z.string().describe('The name of the robot face animation to play.'),
-});
-export type FacialExpressionMappingOutput = z.infer<
-  typeof FacialExpressionMappingOutputSchema
->;
+import { FacialExpressionMappingInputSchema, FacialExpressionMappingOutputSchema, type FacialExpressionMappingInput, type FacialExpressionMappingOutput } from '@/ai/schemas/facial-expression-schema';
 
 export async function mapFacialExpressions(
   input: FacialExpressionMappingInput
