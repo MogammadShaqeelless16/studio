@@ -335,7 +335,7 @@ export function RoboFaceLiveClient() {
 
 
       const input = {
-          blink: Math.random() < 0.03, // Blink periodically
+          blink: Math.random() < 0.003, // Blink periodically (approx 10/min)
           idle: Math.random() < 0.02,
           smile: smile, 
           mouthOpen: mouthOpen,
