@@ -13,6 +13,7 @@ import { ROBOTS } from '@/lib/types';
 import { getConversationalResponse, getAudio } from '@/app/actions';
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
+import { DebugControls } from './debug-controls';
 
 const getAnimationFromInput = (input: {
   blink: boolean;
@@ -20,14 +21,12 @@ const getAnimationFromInput = (input: {
   mouthOpen: number;
   angry: number;
   wave: number;
-  idle: boolean;
 }): AnimationState => {
   if (input.blink) return 'blink';
   if (input.angry > 0.7) return 'angry';
   if (input.wave > 0.7) return 'happy';
   if (input.mouthOpen > 0.5) return 'mouthOpen';
   if (input.smile > 0.5) return 'smile';
-  if (input.idle) return 'idle';
   return 'neutral';
 };
 
@@ -56,6 +55,7 @@ export function RoboFaceLiveClient() {
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const animationFrameRef = useRef<number>();
+  const lastBlinkTimeRef = useRef(0);
 
   const { toast } = useToast();
 
@@ -126,10 +126,6 @@ export function RoboFaceLiveClient() {
     }
 
   }, [toast]);
-
-  const handleSelectRobot = useCallback((robotId: RobotId) => {
-    setSelectedRobotId(robotId);
-  }, []);
 
   const toggleCamera = async () => {
     if (isCameraOn) {
@@ -326,6 +322,16 @@ export function RoboFaceLiveClient() {
 
       const { x, y } = mousePosRef.current;
       setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
+      
+      const currentTime = performance.now();
+      const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
+
+      // ~10 blinks per minute = 1 blink every 6 seconds.
+      const shouldBlink = timeSinceLastBlink > 6000 && Math.random() < 0.2;
+      
+      if (shouldBlink) {
+          lastBlinkTimeRef.current = currentTime;
+      }
 
       // Simulated expressions based on mouse position
       const smile = Math.max(0, (x - 0.5) * 2);
@@ -333,20 +339,29 @@ export function RoboFaceLiveClient() {
       const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
       const wave = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "wave"
 
-
       const input = {
-          blink: Math.random() < 0.00167, // Approx 10 blinks/min (10/60/60fps)
-          idle: Math.random() < 0.02,
+          blink: shouldBlink,
           smile: smile, 
           mouthOpen: mouthOpen,
           angry: angry,
           wave: wave,
       };
 
-      
-      const newAnimation = getAnimationFromInput(input);
-      if (animationState !== 'talking') {
-        setAnimationState(newAnimation);
+      if (animationState !== 'talking' && animationState !== 'thinking') {
+        const newAnimation = getAnimationFromInput(input);
+        
+        // Let blink override neutral, but reset after a short time
+        if (newAnimation === 'blink') {
+            setAnimationState('blink');
+            setTimeout(() => {
+                // Only reset if we are still in the blink state
+                if (animationState === 'blink') {
+                   setAnimationState('neutral');
+                }
+            }, 200);
+        } else if (animationState !== 'blink') {
+             setAnimationState(newAnimation);
+        }
       }
       
       animationFrameRef.current = requestAnimationFrame(detect);
@@ -431,10 +446,10 @@ export function RoboFaceLiveClient() {
           storyContent={storyContent}
           onConversation={handleConversation}
           conversationHistory={conversationHistory}
-        />
+        >
+            <DebugControls setAnimationState={setAnimationState} />
+        </SidePanel>
       </div>
     </div>
   );
 }
-
-    

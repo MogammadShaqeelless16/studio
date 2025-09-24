@@ -4,13 +4,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen, Loader2, Bot, User } from 'lucide-react';
+import { BookOpen, Loader2, Bot, User, TestTube2 } from 'lucide-react';
 import { Whiteboard } from './whiteboard';
 import type { ConversationHistory } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback } from './ui/avatar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
 interface SidePanelProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface SidePanelProps {
   storyContent: string;
   onConversation: (query: string) => void;
   conversationHistory: ConversationHistory[];
+  children?: React.ReactNode;
 }
 
 export function SidePanel({
@@ -28,6 +30,7 @@ export function SidePanel({
   storyContent,
   onConversation,
   conversationHistory,
+  children
 }: SidePanelProps) {
   const [userInput, setUserInput] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -121,9 +124,22 @@ export function SidePanel({
              </div>
           </TabsContent>
         </Tabs>
+        
+        {children && (
+             <Collapsible className="border-t">
+                <CollapsibleTrigger className="flex justify-between items-center w-full p-4 text-sm font-semibold">
+                  <div className="flex items-center gap-2">
+                    <TestTube2 className="w-4 h-4" />
+                    <span>Debug Controls</span>
+                  </div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="p-4 pt-0">
+                  {children}
+                </CollapsibleContent>
+             </Collapsible>
+        )}
+
       </div>
     </aside>
   );
 }
-
-    

@@ -1,5 +1,5 @@
 
-export type RobotId = 'zorp' | 'glitch' | 'cortex';
+export type RobotId = 'cortex';
 
 export type Robot = {
   id: RobotId;
@@ -24,20 +24,12 @@ export type AnimationState =
   | 'blink'
   | 'smile'
   | 'mouthOpen'
-  | 'lookLeft'
-  | 'lookRight'
-  | 'lookUp'
-  | 'lookDown'
   | 'talking'
   | 'thinking'
-  | 'idle'
   | 'angry'
-  | 'happy'
-  | string;
+  | 'happy';
   
 export type ConversationHistory = {
   role: 'user' | 'model';
   text: string;
 };
-
-    
