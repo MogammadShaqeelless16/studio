@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -19,18 +20,17 @@ const expressionMappingPrompt = ai.definePrompt({
   input: {schema: FacialExpressionMappingInputSchema},
   output: {schema: FacialExpressionMappingOutputSchema},
   prompt: `You are an expert at interpreting emotions and basic gestures from a still image of a person.
-Your task is to analyze the provided image and determine the most appropriate animation state for a robot companion to mirror.
+Your task is to analyze the provided image and determine the most prominent animation state for a robot companion to mirror.
 
 Analyze the main emotion or gesture in this image:
 {{media url=photoDataUri}}
 
-Based on your analysis, choose ONE of the following animation states that best represents the image:
+Based on your analysis, choose ONE of the following animation states that best represents the most prominent expression in the image:
 - "happy": The person is clearly smiling or laughing.
 - "angry": The person looks angry, upset, or is making a frowning face.
 - "smile": The person has a slight smile.
 - "mouthOpen": The person's mouth is open, as if they are surprised or talking.
-- "blink": The person's eyes are closed.
-- "neutral": The person has a neutral expression, or no other category fits.
+- "neutral": The person has a neutral expression, or no other category clearly fits.
 
 Return only the single animation state as a JSON object.`,
 });
@@ -52,3 +52,5 @@ export async function mapFacialExpression(
 ): Promise<FacialExpressionMappingOutput> {
   return mapFacialExpressionFlow(input);
 }
+
+    

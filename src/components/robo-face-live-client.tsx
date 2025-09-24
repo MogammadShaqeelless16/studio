@@ -34,8 +34,6 @@ export function RoboFaceLiveClient() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mousePosRef = useRef({ x: 0.5, y: 0.5 });
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const animationFrameRef = useRef<number>();
@@ -43,6 +41,9 @@ export function RoboFaceLiveClient() {
   const talkingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const eyeTargetRef = useRef({ x: 0, y: 0 });
+  const lastEyeMoveTimeRef = useRef(0);
+  const lastSmileTimeRef = useRef(0);
 
 
   const { toast } = useToast();
@@ -298,22 +299,11 @@ export function RoboFaceLiveClient() {
   }, [isCameraOn, isListening]);
 
   useEffect(() => {
-    if (!isDetecting || !isCameraOn || !containerRef.current) {
+    if (!isDetecting || !isCameraOn) {
          if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
          if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
          return;
     };
-
-    const handleMouseMove = (event: MouseEvent) => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        mousePosRef.current = { x, y };
-      }
-    };
-    const currentContainer = containerRef.current;
-    currentContainer.addEventListener('mousemove', handleMouseMove);
 
     // AI-based detection runs less frequently
     detectionIntervalRef.current = setInterval(async () => {
@@ -348,18 +338,47 @@ export function RoboFaceLiveClient() {
            animationFrameRef.current = requestAnimationFrame(animate);
            return;
        };
-
-      const { x, y } = mousePosRef.current;
-      setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
-      
+       
       const currentTime = performance.now();
+
+      // --- Eye Movement ---
+      const timeSinceLastEyeMove = currentTime - lastEyeMoveTimeRef.current;
+      if (timeSinceLastEyeMove > 2000 + Math.random() * 3000) { // every 2-5 seconds
+          const isCentering = Math.random() > 0.3; // 70% chance to look forward
+          if (isCentering) {
+            eyeTargetRef.current = { x: 0, y: 0 };
+          } else {
+            eyeTargetRef.current = {
+                x: (Math.random() - 0.5) * 1.5,
+                y: (Math.random() - 0.5) * 0.5,
+            };
+          }
+        lastEyeMoveTimeRef.current = currentTime;
+      }
+      // Smoothly move eyes towards target
+       setEyePosition(prev => ({
+            x: prev.x + (eyeTargetRef.current.x - prev.x) * 0.1,
+            y: prev.y + (eyeTargetRef.current.y - prev.y) * 0.1,
+       }));
+      
+      // --- Blinking ---
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
-      const shouldBlink = timeSinceLastBlink > 5000 + Math.random() * 2000;
+      const shouldBlink = timeSinceLastBlink > 3000 + Math.random() * 6000; // ~10 blinks/min
       
       if (shouldBlink) {
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
           setTimeout(() => setAnimationState('neutral'), 200); 
+      }
+
+      // --- Random Smiling ---
+      const timeSinceLastSmile = currentTime - lastSmileTimeRef.current;
+      const shouldSmile = timeSinceLastSmile > 15000 + Math.random() * 15000; // every 15-30s
+
+      if (shouldSmile && animationState === 'neutral') {
+          lastSmileTimeRef.current = currentTime;
+          setAnimationState('smile');
+          setTimeout(() => setAnimationState('neutral'), 2000); // Smile for 2s
       }
       
       animationFrameRef.current = requestAnimationFrame(animate);
@@ -368,13 +387,10 @@ export function RoboFaceLiveClient() {
     animate();
 
     return () => {
-      if (currentContainer) {
-        currentContainer.removeEventListener('mousemove', handleMouseMove);
-      }
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isDetecting, isCameraOn, isThinking]);
+  }, [isDetecting, isCameraOn, isThinking, animationState]);
   
   if (!isMounted) {
     return (
@@ -404,7 +420,6 @@ export function RoboFaceLiveClient() {
 
       <div className="flex-1 flex overflow-hidden">
         <main 
-          ref={containerRef}
           className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 transition-all duration-300 ease-in-out relative bg-black/90"
         >
             <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
@@ -451,3 +466,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
