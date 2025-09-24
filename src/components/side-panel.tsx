@@ -1,10 +1,9 @@
-
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen, Loader2, Bot, User, TestTube2 } from 'lucide-react';
+import { Loader2, Bot, User, TestTube2 } from 'lucide-react';
 import { Whiteboard } from './whiteboard';
 import type { ConversationHistory } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -21,7 +20,7 @@ interface SidePanelProps {
   storyContent: string;
   onConversation: (query: string) => void;
   conversationHistory: ConversationHistory[];
-  children?: React.ReactElement<typeof DebugControls>;
+  children?: React.ReactElement<React.ComponentProps<typeof DebugControls>>;
 }
 
 export function SidePanel({

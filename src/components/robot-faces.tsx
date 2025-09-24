@@ -29,7 +29,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
 
 
   let mouthHeight = 2;
-  if(isTalking) mouthHeight = 8;
+  if (isTalking) mouthHeight = 8;
   else if (animation === 'mouthOpen' || isShocked) mouthHeight = 16;
   else if (animation === 'smile' || isHappy) mouthHeight = 4;
   else if (isAngry || isSad) mouthHeight = 2;
@@ -129,13 +129,33 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }:
       {/* Mouth */}
        <g className={transitionClass}>
         {isHappy || animation === 'smile' ? (
-            <path d={`M 30 75 Q 50 ${75 + (isHappy ? 10 : (eyePosition.x > 0 ? eyePosition.x * 10 : 0))} 70 75`} stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
+            <path d={`M 30 75 Q 50 ${75 + (isHappy ? 10 : 5)} 70 75`} stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
         ) : isSad ? (
             <path d="M 30 80 Q 50 70 70 80" stroke="hsl(var(--primary))" strokeWidth="3" fill="none" className={transitionClass} />
         ) : (
-            <rect x="30" y={78 - mouthHeight / 2} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" transformOrigin="center" className={transitionClass}/>
+            <rect x="30" y={78 - mouthHeight / 2} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" className={transitionClass} />
         )}
       </g>
     </svg>
+  );
+}
+
+// These are not currently used but are kept for potential future robot additions.
+export function GlitchFace({ animation, className }: RobotFaceProps) {
+  return (
+    <div className={cn('w-full h-full flex items-center justify-center bg-black', className)}>
+      <div className="text-green-400 font-mono text-4xl animate-glitch-fast">
+        {animation === 'offline' ? 'x_x' : '>_<'}
+      </div>
+    </div>
+  );
+}
+
+
+export function ZorpFace({ animation, className }: RobotFaceProps) {
+  return (
+    <div className={cn('w-full h-full flex items-center justify-center', className)}>
+        <p>Zorp</p>
+    </div>
   );
 }

@@ -65,11 +65,11 @@ export function RoboFaceLiveClient() {
     }
     if (isCameraOn) {
         silenceTimeoutRef.current = setTimeout(() => {
-            console.log("2 minutes of silence detected. Triggering annoyed state.");
+            console.log("1 minute of silence detected. Triggering annoyed state.");
             setAnimationState('angry');
             setIsEyeRolling(true);
             eyeRollStartTimeRef.current = performance.now();
-        }, 120000); // 2 minutes
+        }, 60000); // 1 minute
     }
   }, [isCameraOn]);
 
@@ -339,6 +339,13 @@ export function RoboFaceLiveClient() {
     }, 7500);
   };
 
+  const triggerEyeRoll = () => {
+    if (isEyeRolling) return;
+    setAnimationState('angry');
+    setIsEyeRolling(true);
+    eyeRollStartTimeRef.current = performance.now();
+  }
+
   useEffect(() => {
     if(audioUrl && audioRef.current) {
         console.log("Playing audio...");
@@ -363,8 +370,9 @@ export function RoboFaceLiveClient() {
       const handlePlay = () => {
         console.log("Audio started playing, starting talking animation.");
         if (talkingIntervalRef.current) clearInterval(talkingIntervalRef.current);
+        // Rapidly toggle between mouthOpen and a slightly-less-open state for talking
         talkingIntervalRef.current = setInterval(() => {
-            setAnimationState(prev => prev === 'mouthOpen' ? 'neutral' : 'mouthOpen');
+            setAnimationState(prev => prev === 'mouthOpen' ? 'talking' : 'mouthOpen');
         }, 150);
       }
       const handleEnded = () => {
@@ -417,11 +425,17 @@ export function RoboFaceLiveClient() {
 
         let faceDetected = false;
         if (faceDetectorRef.current) {
-            const faces = await faceDetectorRef.current.detect(canvas);
-            if (faces.length > 0) {
-                faceDetected = true;
-                setFaceBoundingBox(faces[0].boundingBox);
-            } else {
+            try {
+                const faces = await faceDetectorRef.current.detect(canvas);
+                if (faces.length > 0) {
+                    faceDetected = true;
+                    setFaceBoundingBox(faces[0].boundingBox);
+                } else {
+                    setFaceBoundingBox(null);
+                }
+            } catch (e) {
+                // The detector can fail if the image source is not valid, e.g. on the first frame
+                console.warn("FaceDetector failed:", e);
                 setFaceBoundingBox(null);
             }
         } else {
@@ -436,7 +450,7 @@ export function RoboFaceLiveClient() {
               const result = await getRobotAnimation({ photoDataUri });
               if (result && result.animation) {
                  console.log("Detected animation state:", result.animation);
-                 if (!talkingIntervalRef.current) { // Don't override talking animation
+                 if (!talkingIntervalRef.current && !isEyeRolling) { // Don't override talking or eye roll
                     setAnimationState(result.animation);
                  }
               }
@@ -502,7 +516,7 @@ export function RoboFaceLiveClient() {
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
       const shouldBlink = timeSinceLastBlink > 3000 + Math.random() * 6000; // ~10 blinks/min
       
-      if (shouldBlink && animationState !== 'blink' && animationState !== 'offline' && !isEyeRolling) {
+      if (shouldBlink && animationState !== 'blink' && animationState !== 'offline' && !isEyeRolling && !talkingIntervalRef.current) {
           const prevState = animationState;
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
@@ -620,13 +634,13 @@ export function RoboFaceLiveClient() {
           onConversation={handleConversation}
           conversationHistory={conversationHistory}
         >
-            <DebugControls setAnimationState={setAnimationState} onSay={handleConversation} />
+            <DebugControls 
+              setAnimationState={setAnimationState} 
+              onSay={handleConversation} 
+              triggerEyeRoll={triggerEyeRoll} 
+            />
         </SidePanel>
       </div>
     </div>
   );
 }
-
-    
-
-    
