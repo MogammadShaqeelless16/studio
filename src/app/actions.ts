@@ -1,9 +1,6 @@
 
 'use server';
 
-import {
-  mapFacialExpressions,
-} from '@/ai/flows/facial-expression-mapping';
 import type { FacialExpressionMappingInput, FacialExpressionMappingOutput } from '@/ai/schemas/facial-expression-schema';
 import {
   generateStory,
@@ -14,18 +11,6 @@ import type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/schemas/tts-sch
 import { converse } from '@/ai/flows/conversational-flow';
 import type { ConversationalInput, ConversationalOutput } from '@/ai/schemas/conversational-schema';
 
-export async function getRobotAnimation(
-  input: FacialExpressionMappingInput
-): Promise<FacialExpressionMappingOutput> {
-  try {
-    const result = await mapFacialExpressions(input);
-    return result;
-  } catch (error) {
-    console.error('Error in getRobotAnimation:', error);
-    // Return a default/fallback animation in case of an error
-    return { robotFaceAnimation: 'neutral' };
-  }
-}
 
 export async function getStory(
   input: GenerateStoryInput
@@ -55,3 +40,5 @@ export async function getConversationalResponse(input: ConversationalInput): Pro
     throw new Error(`Could not get conversational response: ${e.message}`);
   }
 }
+
+    

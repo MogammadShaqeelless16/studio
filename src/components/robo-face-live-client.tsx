@@ -10,9 +10,27 @@ import { useToast } from '@/hooks/use-toast';
 import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState, ConversationHistory } from '@/lib/types';
 import { ROBOTS } from '@/lib/types';
-import { getRobotAnimation, getConversationalResponse, getAudio } from '@/app/actions';
+import { getConversationalResponse, getAudio } from '@/app/actions';
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
+
+const getAnimationFromInput = (input: {
+  blink: boolean;
+  smile: number;
+  mouthOpen: number;
+  eyeGazeX: number;
+  eyeGazeY: number;
+}): AnimationState => {
+  if (input.blink) return 'blink';
+  if (input.mouthOpen > 0.5) return 'mouthOpen';
+  if (input.smile > 0.5) return 'smile';
+  if (input.eyeGazeX > 0.3) return 'lookRight';
+  if (input.eyeGazeX < -0.3) return 'lookLeft';
+  if (input.eyeGazeY > 0.3) return 'lookDown';
+  if (input.eyeGazeY < -0.3) return 'lookUp';
+  return 'neutral';
+};
+
 
 export function RoboFaceLiveClient() {
   const [isMounted, setIsMounted] = useState(false);
@@ -214,12 +232,12 @@ export function RoboFaceLiveClient() {
       const audioResult = await getAudio({ text: responseText });
       setAudioUrl(audioResult.audioDataUri);
 
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
       toast({
         variant: 'destructive',
         title: 'Error during conversation',
-        description: 'Could not get a response. Please try again.',
+        description: e.message || 'Could not get a response. Please try again.',
       });
       setConversationHistory(prev => [...prev, { role: 'model', text: "Sorry, I had trouble thinking of a response." }]);
       setIsGenerating(false);
@@ -304,13 +322,10 @@ export function RoboFaceLiveClient() {
           eyeGazeY: (y - 0.5) * 2,
       };
 
-      try {
-        const result = await getRobotAnimation(input);
-        if (animationState !== 'talking') {
-            setAnimationState(result.robotFaceAnimation);
-        }
-      } catch (e) {
-          // console.error("Error getting animation:", e);
+      
+      const newAnimation = getAnimationFromInput(input);
+      if (animationState !== 'talking') {
+        setAnimationState(newAnimation);
       }
       
       animationFrameRef.current = requestAnimationFrame(detect);
@@ -402,3 +417,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
