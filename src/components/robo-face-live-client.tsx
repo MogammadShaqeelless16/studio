@@ -2,14 +2,13 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Camera, CameraOff, Mic, MicOff, PanelLeft, X, PhoneOff } from 'lucide-react';
+import { CameraOff, PanelLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState, ConversationHistory } from '@/lib/types';
-import { ROBOTS } from '@/lib/types';
 import { getConversationalResponse, getAudio } from '@/app/actions';
 import { ControlBar } from './control-bar';
 import { SidePanel } from './side-panel';
@@ -20,11 +19,11 @@ const getAnimationFromInput = (input: {
   smile: number;
   mouthOpen: number;
   angry: number;
-  wave: number;
+  happy: number;
 }): AnimationState => {
   if (input.blink) return 'blink';
   if (input.angry > 0.7) return 'angry';
-  if (input.wave > 0.7) return 'happy';
+  if (input.happy > 0.7) return 'happy';
   if (input.mouthOpen > 0.5) return 'mouthOpen';
   if (input.smile > 0.5) return 'smile';
   return 'neutral';
@@ -330,42 +329,36 @@ export function RoboFaceLiveClient() {
            return;
        };
 
-
       const { x, y } = mousePosRef.current;
       setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
       
       const currentTime = performance.now();
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
 
-      // ~10 blinks per minute = 1 blink every 6 seconds. Add some randomness.
-      const shouldBlink = timeSinceLastBlink > 4000 && Math.random() < 0.05;
+      const shouldBlink = timeSinceLastBlink > 4000 + Math.random() * 4000;
       
       if (shouldBlink) {
           lastBlinkTimeRef.current = currentTime;
-      }
+          setAnimationState('blink');
+          setTimeout(() => setAnimationState('neutral'), 200); 
+      } else if (animationState !== 'blink') {
+         // Simulated expressions based on mouse position
+        const smile = Math.max(0, (x - 0.5) * 2);
+        const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
+        const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
+        const happy = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "happy"
 
-      // Simulated expressions based on mouse position
-      const smile = Math.max(0, (x - 0.5) * 2);
-      const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
-      const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
-      const wave = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "wave"
+        const input = {
+            blink: false, 
+            smile: smile, 
+            mouthOpen: mouthOpen,
+            angry: angry,
+            happy: happy,
+        };
 
-      const input = {
-          blink: false, 
-          smile: smile, 
-          mouthOpen: mouthOpen,
-          angry: angry,
-          wave: wave,
-      };
-
-      if (!talkingIntervalRef.current) {
-        const newAnimation = getAnimationFromInput(input);
-        
-        if (shouldBlink) {
-            setAnimationState('blink');
-            setTimeout(() => setAnimationState('neutral'), 200); 
-        } else if (animationState !== 'blink') {
-             setAnimationState(newAnimation);
+        if (!talkingIntervalRef.current) {
+          const newAnimation = getAnimationFromInput(input);
+          setAnimationState(newAnimation);
         }
       }
       
