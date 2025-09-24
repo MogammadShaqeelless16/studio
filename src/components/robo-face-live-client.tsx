@@ -18,17 +18,15 @@ const getAnimationFromInput = (input: {
   blink: boolean;
   smile: number;
   mouthOpen: number;
-  eyeGazeX: number;
-  eyeGazeY: number;
+  angry: number;
+  wave: number;
   idle: boolean;
 }): AnimationState => {
   if (input.blink) return 'blink';
+  if (input.angry > 0.7) return 'angry';
+  if (input.wave > 0.7) return 'happy';
   if (input.mouthOpen > 0.5) return 'mouthOpen';
   if (input.smile > 0.5) return 'smile';
-  if (input.eyeGazeX > 0.3) return 'lookRight';
-  if (input.eyeGazeX < -0.3) return 'lookLeft';
-  if (input.eyeGazeY > 0.3) return 'lookDown';
-  if (input.eyeGazeY < -0.3) return 'lookUp';
   if (input.idle) return 'idle';
   return 'neutral';
 };
@@ -40,7 +38,7 @@ export function RoboFaceLiveClient() {
   const [isCameraOn, setIsCameraOn] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [selectedRobotId, setSelectedRobotId] = useState<RobotId>(ROBOTS[0].id);
+  const [selectedRobotId, setSelectedRobotId] = useState<RobotId>('cortex');
   const [animationState, setAnimationState] = useState<AnimationState>('neutral');
   const [storyContent, setStoryContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -49,6 +47,7 @@ export function RoboFaceLiveClient() {
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true);
   const [conversationHistory, setConversationHistory] = useState<ConversationHistory[]>([]);
   const [transcript, setTranscript] = useState('');
+  const [eyePosition, setEyePosition] = useState({ x: 0, y: 0 });
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -326,16 +325,22 @@ export function RoboFaceLiveClient() {
 
 
       const { x, y } = mousePosRef.current;
+      setEyePosition({ x: (x - 0.5) * 2, y: (y - 0.5) * 2 });
+
+      // Simulated expressions based on mouse position
       const smile = Math.max(0, (x - 0.5) * 2);
       const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
+      const angry = x > 0.9 && y < 0.1 ? 1 : 0; // Top-right corner for "angry"
+      const wave = x < 0.1 && y < 0.1 ? 1 : 0; // Top-left corner for "wave"
+
 
       const input = {
-          blink: Math.random() < 0.05,
+          blink: Math.random() < 0.03, // Blink periodically
           idle: Math.random() < 0.02,
           smile: smile, 
           mouthOpen: mouthOpen,
-          eyeGazeX: (x - 0.5) * 2,
-          eyeGazeY: (y - 0.5) * 2,
+          angry: angry,
+          wave: wave,
       };
 
       
@@ -400,7 +405,7 @@ export function RoboFaceLiveClient() {
             </div>
             
             <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
-                <RobotFace robotId={selectedRobotId} animation={animationState} />
+                <RobotFace robotId={selectedRobotId} animation={animationState} eyePosition={eyePosition} />
                 {transcript && <p className="absolute bottom-4 left-4 text-white bg-black/50 p-2 rounded">{transcript}</p>}
             </div>
             
@@ -424,8 +429,6 @@ export function RoboFaceLiveClient() {
           isGenerating={isGenerating}
           isThinking={isThinking}
           storyContent={storyContent}
-          selectedRobotId={selectedRobotId}
-          onSelectRobot={handleSelectRobot}
           onConversation={handleConversation}
           conversationHistory={conversationHistory}
         />
@@ -433,3 +436,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    

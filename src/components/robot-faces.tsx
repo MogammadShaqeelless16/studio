@@ -8,6 +8,7 @@ import React from 'react';
 interface RobotFaceProps {
   animation: AnimationState;
   className?: string;
+  eyePosition?: { x: number; y: number };
 }
 
 const transitionClass = 'transition-all duration-200 ease-in-out';
@@ -138,21 +139,40 @@ export function GlitchFace({ animation, className }: RobotFaceProps) {
 }
 
 
-export function CortexFace({ animation, className }: RobotFaceProps) {
-    const pupilTransform = 
-    animation === 'lookLeft' ? 'translateX(-4px)' :
-    animation === 'lookRight' ? 'translateX(4px)' :
-    animation === 'lookUp' ? 'translateY(-4px)' :
-    animation === 'lookDown' ? 'translateY(4px)' :
-    '';
+export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0} }: RobotFaceProps) {
+    const pupilX = Math.max(-1, Math.min(1, eyePosition.x)) * 3;
+    const pupilY = Math.max(-1, Math.min(1, eyePosition.y)) * 2;
+    const pupilTransform = `translate(${pupilX}px, ${pupilY}px)`;
 
   const isTalking = animation === 'talking';
   const isThinking = animation === 'thinking';
+  const isAngry = animation === 'angry';
+  const isHappy = animation === 'happy';
 
   let mouthHeight = 2;
   if(isTalking) mouthHeight = 8;
   else if (animation === 'mouthOpen') mouthHeight = 12;
-  else if (animation === 'smile') mouthHeight = 4;
+  else if (animation === 'smile' || isHappy) mouthHeight = 4;
+  else if (isAngry) mouthHeight = 2;
+
+
+  let eyebrowLeftY = 30;
+  let eyebrowRightY = 30;
+  let eyebrowLeftRotation = 0;
+  let eyebrowRightRotation = 0;
+
+  if (isAngry) {
+    eyebrowLeftY = 32;
+    eyebrowRightY = 32;
+    eyebrowLeftRotation = 10;
+    eyebrowRightRotation = -10;
+  } else if (isHappy) {
+    eyebrowLeftY = 28;
+    eyebrowRightY = 28;
+  } else if (animation === 'lookUp') {
+    eyebrowLeftY = 28;
+    eyebrowRightY = 28;
+  }
 
 
   return (
@@ -173,8 +193,8 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
 
       {/* Eyebrows */}
        <g fill="hsl(var(--primary))" className={cn(transitionClass, isThinking && 'animate-pulse' )}>
-        <rect x="25" y={animation === 'lookUp' ? 28 : 30} width="20" height="3" rx="1.5" />
-        <rect x="55" y={animation === 'lookUp' ? 28 : 30} width="20" height="3" rx="1.5" />
+        <rect x="25" y={eyebrowLeftY} width="20" height="3" rx="1.5" transform={`rotate(${eyebrowLeftRotation} 35 31.5)`} className={transitionClass} />
+        <rect x="55" y={eyebrowRightY} width="20" height="3" rx="1.5" transform={`rotate(${eyebrowRightRotation} 65 31.5)`} className={transitionClass}/>
       </g>
 
       {/* Eyes */}
@@ -192,7 +212,15 @@ export function CortexFace({ animation, className }: RobotFaceProps) {
       </g>
       
       {/* Mouth */}
-      <rect x="30" y={animation === 'smile' ? 73 : 75} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" className={isTalking ? 'animate-pulse-mouth-fill' : transitionClass} transformOrigin="center" />
+       <g className={isTalking ? 'animate-pulse-mouth-fill' : transitionClass}>
+        {isHappy ? (
+            <path d="M 30 75 Q 50 85, 70 75" stroke="hsl(var(--primary))" strokeWidth="3" fill="none" />
+        ) : (
+            <rect x="30" y={animation === 'smile' ? 73 : 75} width="40" height={mouthHeight} rx="2" fill="hsl(var(--primary))" transformOrigin="center" />
+        )}
+      </g>
     </svg>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { AnimationState, RobotId } from '@/lib/types';
@@ -6,19 +7,19 @@ import { ZorpFace, GlitchFace, CortexFace } from './robot-faces';
 interface RobotFaceProps {
   robotId: RobotId;
   animation: AnimationState;
+  eyePosition?: { x: number; y: number };
 }
 
-export function RobotFace({ robotId, animation }: RobotFaceProps) {
-  const faceProps = { animation, className: "w-full h-full" };
+export function RobotFace({ robotId, animation, eyePosition }: RobotFaceProps) {
+  const faceProps = { animation, className: "w-full h-full", eyePosition };
 
   switch (robotId) {
-    case 'zorp':
-      return <ZorpFace {...faceProps} />;
-    case 'glitch':
-      return <GlitchFace {...faceProps} />;
     case 'cortex':
       return <CortexFace {...faceProps} />;
     default:
-      return <ZorpFace {...faceProps} />;
+      // Fallback to Cortex if somehow another ID is selected
+      return <CortexFace {...faceProps} />;
   }
 }
+
+    

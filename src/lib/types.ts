@@ -1,3 +1,4 @@
+
 export type RobotId = 'zorp' | 'glitch' | 'cortex';
 
 export type Robot = {
@@ -9,20 +10,6 @@ export type Robot = {
 };
 
 export const ROBOTS: Robot[] = [
-  {
-    id: 'zorp',
-    name: 'Zorp',
-    description: 'A classic, friendly robot with a curious gaze.',
-    thumbnailUrl: 'https://picsum.photos/seed/robot1/200/200',
-    thumbnailHint: 'robot face',
-  },
-  {
-    id: 'glitch',
-    name: 'Glitch',
-    description: 'An edgy, digital entity with a fragmented reality.',
-    thumbnailUrl: 'https://picsum.photos/seed/robot2/200/200',
-    thumbnailHint: 'cyborg head',
-  },
   {
     id: 'cortex',
     name: 'Cortex',
@@ -44,9 +31,13 @@ export type AnimationState =
   | 'talking'
   | 'thinking'
   | 'idle'
+  | 'angry'
+  | 'happy'
   | string;
   
 export type ConversationHistory = {
   role: 'user' | 'model';
   text: string;
 };
+
+    

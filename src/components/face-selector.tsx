@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -14,6 +15,9 @@ interface FaceSelectorProps {
 }
 
 export function FaceSelector({ selectedRobotId, onSelectRobot, disabled }: FaceSelectorProps) {
+    if (ROBOTS.length <= 1) {
+        return null;
+    }
   return (
     <div className="w-full">
       <h3 className="font-headline text-lg font-medium mb-4 text-center">Choose Your Face</h3>
@@ -60,3 +64,5 @@ export function FaceSelector({ selectedRobotId, onSelectRobot, disabled }: FaceS
     </div>
   );
 }
+
+    
