@@ -33,6 +33,7 @@ export function RoboFaceLiveClient() {
   const [transcript, setTranscript] = useState('');
   const [eyePosition, setEyePosition] = useState({ x: 0, y: 0 });
   const [faceBoundingBox, setFaceBoundingBox] = useState<DOMRectReadOnly | null>(null);
+  const [isEyeRolling, setIsEyeRolling] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -47,6 +48,8 @@ export function RoboFaceLiveClient() {
   const lastEyeMoveTimeRef = useRef(0);
   const wakeUpSequenceRef = useRef<NodeJS.Timeout[]>([]);
   const faceDetectorRef = useRef<any>(null);
+  const silenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const eyeRollStartTimeRef = useRef<number | null>(null);
 
 
   const { toast } = useToast();
@@ -55,6 +58,20 @@ export function RoboFaceLiveClient() {
     wakeUpSequenceRef.current.forEach(clearTimeout);
     wakeUpSequenceRef.current = [];
   }, []);
+
+  const resetSilenceTimeout = useCallback(() => {
+    if (silenceTimeoutRef.current) {
+        clearTimeout(silenceTimeoutRef.current);
+    }
+    if (isCameraOn) {
+        silenceTimeoutRef.current = setTimeout(() => {
+            console.log("2 minutes of silence detected. Triggering annoyed state.");
+            setAnimationState('angry');
+            setIsEyeRolling(true);
+            eyeRollStartTimeRef.current = performance.now();
+        }, 120000); // 2 minutes
+    }
+  }, [isCameraOn]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -82,9 +99,11 @@ export function RoboFaceLiveClient() {
       recognitionRef.current.onstart = () => {
         console.log('Speech recognition started.');
         setIsListening(true);
+        resetSilenceTimeout();
       };
 
       recognitionRef.current.onresult = (event) => {
+        resetSilenceTimeout();
         if (speechTimeoutRef.current) {
           clearTimeout(speechTimeoutRef.current);
         }
@@ -124,6 +143,7 @@ export function RoboFaceLiveClient() {
       recognitionRef.current.onend = () => {
         console.log('Speech recognition ended.');
         setIsListening(false);
+        if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
       };
     } else {
       console.warn('Speech Recognition not supported in this browser.');
@@ -139,10 +159,13 @@ export function RoboFaceLiveClient() {
         if (detectionIntervalRef.current) {
             clearInterval(detectionIntervalRef.current);
         }
+        if (silenceTimeoutRef.current) {
+            clearTimeout(silenceTimeoutRef.current);
+        }
         clearWakeUpSequence();
     }
 
-  }, [toast, clearWakeUpSequence]);
+  }, [toast, clearWakeUpSequence, resetSilenceTimeout]);
 
   const endCall = () => {
     if (videoRef.current && videoRef.current.srcObject) {
@@ -156,6 +179,7 @@ export function RoboFaceLiveClient() {
     }
     if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
 
     // Sad then sleep sequence
     setAnimationState('sad');
@@ -320,8 +344,9 @@ export function RoboFaceLiveClient() {
         console.log("Playing audio...");
         audioRef.current.src = audioUrl;
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
+        resetSilenceTimeout();
     }
-  }, [audioUrl]);
+  }, [audioUrl, resetSilenceTimeout]);
   
   useEffect(() => {
     if (isThinking) {
@@ -329,7 +354,7 @@ export function RoboFaceLiveClient() {
     } else if (animationState === 'thinking' && !isThinking) {
       setAnimationState('neutral');
     }
-  }, [isThinking]);
+  }, [isThinking, animationState]);
 
 
   useEffect(() => {
@@ -396,10 +421,8 @@ export function RoboFaceLiveClient() {
             if (faces.length > 0) {
                 faceDetected = true;
                 setFaceBoundingBox(faces[0].boundingBox);
-                console.log(`Local Face Detector: Face detected.`);
             } else {
                 setFaceBoundingBox(null);
-                console.log(`Local Face Detector: No face detected.`);
             }
         } else {
             // Fallback for browsers that don't support FaceDetector API
@@ -434,20 +457,41 @@ export function RoboFaceLiveClient() {
        
       const currentTime = performance.now();
 
-      // --- Eye Movement ---
-      const timeSinceLastEyeMove = currentTime - lastEyeMoveTimeRef.current;
-      if (timeSinceLastEyeMove > 2000 + Math.random() * 3000) { // every 2-5 seconds
-          const isCentering = Math.random() > 0.3; // 70% chance to look forward
-          if (isCentering) {
-            eyeTargetRef.current = { x: 0, y: 0 };
+      // --- Eye Rolling ---
+      if (isEyeRolling) {
+          const rollDuration = 2000; // 2 seconds
+          const timeSinceRollStart = currentTime - (eyeRollStartTimeRef.current || 0);
+
+          if (timeSinceRollStart < rollDuration) {
+              const angle = (timeSinceRollStart / rollDuration) * 2 * Math.PI * 2; // two full rolls
+              eyeTargetRef.current = {
+                  x: Math.cos(angle) * 1.5,
+                  y: Math.sin(angle) * 0.8,
+              }
           } else {
-            eyeTargetRef.current = {
-                x: (Math.random() - 0.5) * 1.5,
-                y: (Math.random() - 0.5) * 0.5,
-            };
+              setIsEyeRolling(false);
+              eyeRollStartTimeRef.current = null;
+              setAnimationState('neutral');
+              eyeTargetRef.current = { x: 0, y: 0 };
+              resetSilenceTimeout(); // Restart the timer after the annoyance
           }
-        lastEyeMoveTimeRef.current = currentTime;
+      } else {
+        // --- Regular Eye Movement ---
+        const timeSinceLastEyeMove = currentTime - lastEyeMoveTimeRef.current;
+        if (timeSinceLastEyeMove > 2000 + Math.random() * 3000) { // every 2-5 seconds
+            const isCentering = Math.random() > 0.3; // 70% chance to look forward
+            if (isCentering) {
+              eyeTargetRef.current = { x: 0, y: 0 };
+            } else {
+              eyeTargetRef.current = {
+                  x: (Math.random() - 0.5) * 1.5,
+                  y: (Math.random() - 0.5) * 0.5,
+              };
+            }
+          lastEyeMoveTimeRef.current = currentTime;
+        }
       }
+
       // Smoothly move eyes towards target
        setEyePosition(prev => ({
             x: prev.x + (eyeTargetRef.current.x - prev.x) * 0.1,
@@ -458,7 +502,7 @@ export function RoboFaceLiveClient() {
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
       const shouldBlink = timeSinceLastBlink > 3000 + Math.random() * 6000; // ~10 blinks/min
       
-      if (shouldBlink && animationState !== 'blink' && animationState !== 'offline') {
+      if (shouldBlink && animationState !== 'blink' && animationState !== 'offline' && !isEyeRolling) {
           const prevState = animationState;
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
@@ -474,7 +518,7 @@ export function RoboFaceLiveClient() {
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isDetecting, isCameraOn, isThinking, animationState]);
+  }, [isDetecting, isCameraOn, isThinking, animationState, isEyeRolling, resetSilenceTimeout]);
   
   if (!isMounted) {
     return (
@@ -582,5 +626,7 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
 
     
