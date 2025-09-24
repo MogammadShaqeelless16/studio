@@ -32,6 +32,7 @@ export function RoboFaceLiveClient() {
   const [conversationHistory, setConversationHistory] = useState<ConversationHistory[]>([]);
   const [transcript, setTranscript] = useState('');
   const [eyePosition, setEyePosition] = useState({ x: 0, y: 0 });
+  const [faceBoundingBox, setFaceBoundingBox] = useState<DOMRectReadOnly | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -149,6 +150,7 @@ export function RoboFaceLiveClient() {
     }
     setIsCameraOn(false);
     setIsDetecting(false);
+    setFaceBoundingBox(null);
     if (isListening) {
       stopListening();
     }
@@ -391,8 +393,14 @@ export function RoboFaceLiveClient() {
         let faceDetected = false;
         if (faceDetectorRef.current) {
             const faces = await faceDetectorRef.current.detect(canvas);
-            faceDetected = faces.length > 0;
-            console.log(`Local Face Detector: ${faceDetected ? 'Face(s) detected' : 'No face detected'}.`);
+            if (faces.length > 0) {
+                faceDetected = true;
+                setFaceBoundingBox(faces[0].boundingBox);
+                console.log(`Local Face Detector: Face detected.`);
+            } else {
+                setFaceBoundingBox(null);
+                console.log(`Local Face Detector: No face detected.`);
+            }
         } else {
             // Fallback for browsers that don't support FaceDetector API
             faceDetected = true; 
@@ -401,7 +409,7 @@ export function RoboFaceLiveClient() {
         if (faceDetected) {
             const photoDataUri = canvas.toDataURL('image/jpeg');
             try {
-              console.log("Face detected locally, now checking expression with AI...");
+              console.log("Detecting facial expression...");
               const result = await getRobotAnimation({ photoDataUri });
               if (result && result.animation) {
                  console.log("Detected animation state:", result.animation);
@@ -450,10 +458,11 @@ export function RoboFaceLiveClient() {
       const timeSinceLastBlink = currentTime - lastBlinkTimeRef.current;
       const shouldBlink = timeSinceLastBlink > 3000 + Math.random() * 6000; // ~10 blinks/min
       
-      if (shouldBlink) {
+      if (shouldBlink && animationState !== 'blink' && animationState !== 'offline') {
+          const prevState = animationState;
           lastBlinkTimeRef.current = currentTime;
           setAnimationState('blink');
-          setTimeout(() => setAnimationState('neutral'), 200); 
+          setTimeout(() => setAnimationState(prevState), 200);
       }
       
       animationFrameRef.current = requestAnimationFrame(animate);
@@ -524,6 +533,18 @@ export function RoboFaceLiveClient() {
                     <p className="mt-4">Your camera is off</p>
                 </div>
                 )}
+                {faceBoundingBox && videoRef.current && (
+                  <div
+                    className="absolute border-2 border-green-500/80 rounded-md shadow-lg"
+                    style={{
+                      left: `${(faceBoundingBox.x / videoRef.current.videoWidth) * 100}%`,
+                      top: `${(faceBoundingBox.y / videoRef.current.videoHeight) * 100}%`,
+                      width: `${(faceBoundingBox.width / videoRef.current.videoWidth) * 100}%`,
+                      height: `${(faceBoundingBox.height / videoRef.current.videoHeight) * 100}%`,
+                      transition: 'all 0.2s ease-out'
+                    }}
+                  />
+                )}
             </div>
             
             <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center" onClick={handleWakeUp}>
@@ -561,3 +582,5 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
+
+    
