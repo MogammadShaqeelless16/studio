@@ -376,8 +376,10 @@ export function RoboFaceLiveClient() {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         const photoDataUri = canvas.toDataURL('image/jpeg');
         try {
+          console.log("Detecting facial expression...");
           const result = await getRobotAnimation({ photoDataUri });
           if (result && result.animation) {
+             console.log("Detected animation state:", result.animation);
              if (!talkingIntervalRef.current) { // Don't override talking animation
                 setAnimationState(result.animation);
              }
