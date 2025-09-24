@@ -22,6 +22,7 @@ export const ROBOTS: Robot[] = [
 export type AnimationState =
   | 'neutral'
   | 'blink'
+  | 'wink'
   | 'smile'
   | 'mouthOpen'
   | 'talking'

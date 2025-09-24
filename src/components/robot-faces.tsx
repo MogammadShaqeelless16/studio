@@ -27,6 +27,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
   const isCurious = animation === 'curious';
   const isSad = animation === 'sad';
   const isShocked = animation === 'shocked';
+  const isWinking = animation === 'wink';
 
 
   let mouthHeight = 2;
@@ -47,7 +48,7 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
     eyebrowLeftRotation = 10;
     eyebrowRightRotation = -10;
   } else if (isEyeRolling) {
-    eyebrowLeftY = 28; // Raise eyebrows
+    eyebrowLeftY = 28; // Raise eyebrows for annoyed roll
     eyebrowRightY = 28;
   } else if (isHappy) {
     eyebrowLeftY = 28;
@@ -120,8 +121,8 @@ export function CortexFace({ animation, className, eyePosition = {x: 0, y: 0}, i
       <g>
         {/* Left Eye */}
         <g transform="translate(25, 45)" className={cn(animation === 'neutral' && !isOffline && 'animate-pulse-subtle')}>
-          <rect width="20" height={animation === 'blink' || isOffline ? "1" : "12"} y={animation === 'blink' || isOffline ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
-          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, transition: isEyeRolling ? 'transform 0.1s linear' : 'transform 0.2s ease-out', opacity: animation === 'blink' || isOffline ? 0 : 1 }} />
+          <rect width="20" height={(animation === 'blink' || isOffline || isWinking) ? "1" : "12"} y={(animation === 'blink' || isOffline || isWinking) ? 5.5 : 0} fill="hsl(var(--primary))" rx="2" className={transitionClass} filter={isThinking ? 'url(#cortex-glow)' : 'none'}/>
+          <circle cx="10" cy="6" r="3" fill="hsl(var(--background))" className={transitionClass} style={{ transform: pupilTransform, transition: isEyeRolling ? 'transform 0.1s linear' : 'transform 0.2s ease-out', opacity: (animation === 'blink' || isOffline || isWinking) ? 0 : 1 }} />
         </g>
         {/* Right Eye */}
         <g transform="translate(55, 45)" className={cn(animation === 'neutral' && !isOffline && 'animate-pulse-subtle')}>

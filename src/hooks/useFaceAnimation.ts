@@ -10,9 +10,10 @@ interface UseFaceAnimationProps {
   isCameraOn: boolean;
   isThinking: boolean;
   isAudioPlaying: boolean;
+  isListening: boolean;
 }
 
-export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlaying }: UseFaceAnimationProps) {
+export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlaying, isListening }: UseFaceAnimationProps) {
   const [animationState, setAnimationState] = useState<AnimationState>('offline');
   const [eyePosition, setEyePosition] = useState<Point>({ x: 0, y: 0 });
   const [faceBoundingBox, setFaceBoundingBox] = useState<DOMRectReadOnly | null>(null);
@@ -26,6 +27,8 @@ export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlay
   const eyeTargetRef = useRef<Point>({ x: 0, y: 0 });
   const lastEyeMoveTimeRef = useRef(0);
   const eyeRollStartTimeRef = useRef<number | null>(null);
+  const silenceWinkTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const silenceEyeRollTimerRef = useRef<NodeJS.Timeout | null>(null);
   
   // Initialize FaceDetector and canvas
   useEffect(() => {
@@ -51,6 +54,51 @@ export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlay
     setIsEyeRolling(true);
     eyeRollStartTimeRef.current = performance.now();
   }, [isEyeRolling]);
+
+  const triggerWink = useCallback(() => {
+    const prevState = animationState;
+    setAnimationState('wink');
+    setTimeout(() => {
+      // Only revert if the state hasn't changed to something else
+      if (animationState === 'wink') {
+        setAnimationState(prevState);
+      }
+    }, 500);
+  }, [animationState]);
+
+
+  // Silence timers
+  useEffect(() => {
+    const resetTimers = () => {
+      if (silenceWinkTimerRef.current) clearTimeout(silenceWinkTimerRef.current);
+      if (silenceEyeRollTimerRef.current) clearTimeout(silenceEyeRollTimerRef.current);
+    };
+
+    if (isListening && !isAudioPlaying) {
+      resetTimers();
+
+      // Wink after 30 seconds
+      silenceWinkTimerRef.current = setTimeout(() => {
+        if (!isAudioPlaying && !isThinking) {
+            triggerWink();
+        }
+      }, 30000);
+
+      // Eye roll after 1 minute
+      silenceEyeRollTimerRef.current = setTimeout(() => {
+        if (!isAudioPlaying && !isThinking) {
+            triggerEyeRoll();
+        }
+      }, 60000);
+
+    } else {
+      resetTimers();
+    }
+
+    return () => resetTimers();
+
+  }, [isListening, isAudioPlaying, isThinking, triggerEyeRoll, triggerWink]);
+
 
   // Main animation and detection loop
   useEffect(() => {
@@ -102,7 +150,7 @@ export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlay
           try {
             const result = await getRobotAnimation({ photoDataUri });
             if (result && result.animation) {
-               if (!isAudioPlaying && !isEyeRolling) {
+               if (!isAudioPlaying && !isEyeRolling && animationState !== 'wink') {
                   setAnimationState(result.animation);
                }
             }
@@ -158,6 +206,7 @@ export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlay
       if (
         currentTime - lastBlinkTimeRef.current > 3000 + Math.random() * 6000 &&
         animationState !== 'blink' &&
+        animationState !== 'wink' &&
         animationState !== 'offline' &&
         !isEyeRolling &&
         !isAudioPlaying
@@ -177,7 +226,7 @@ export function useFaceAnimation({ videoRef, isCameraOn, isThinking, isAudioPlay
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isCameraOn, videoRef, isThinking, isAudioPlaying, animationState, isEyeRolling]);
+  }, [isCameraOn, videoRef, isThinking, isAudioPlaying, animationState, isEyeRolling, triggerWink]);
 
   return { animationState, setAnimationState, eyePosition, setEyePosition, faceBoundingBox, isEyeRolling, triggerEyeRoll };
 }

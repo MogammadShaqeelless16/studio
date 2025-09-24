@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { useCamera } from '@/hooks/useCamera';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { useFaceAnimation } from '@/hooks/useFaceAnimation';
-import { useSilenceDetection } from '@/hooks/useSilenceDetection';
+
 
 export function RoboFaceLiveClient() {
   const [isMounted, setIsMounted] = useState(false);
@@ -72,15 +72,7 @@ export function RoboFaceLiveClient() {
     isCameraOn,
     isThinking,
     isAudioPlaying: !!audioUrl,
-  });
-
-  const { trigger: triggerAnnoyed } = useSilenceDetection({
-    onSilence: () => {
-        console.log("1 minute of silence detected. Triggering annoyed state.");
-        triggerEyeRoll();
-    },
-    isListening: isListening,
-    timeout: 60000,
+    isListening,
   });
   
   useEffect(() => {
@@ -90,12 +82,6 @@ export function RoboFaceLiveClient() {
         if (talkingIntervalRef.current) clearInterval(talkingIntervalRef.current);
     }
   }, []);
-
-  // Sync isListening with silence detection
-  useEffect(() => {
-    triggerAnnoyed();
-  }, [isListening, triggerAnnoyed]);
-
 
   const handleConversation = async (query?: string) => {
     if (!query || isThinking) {
@@ -260,6 +246,7 @@ export function RoboFaceLiveClient() {
     switch (animationState) {
         case 'happy':
         case 'smile':
+        case 'wink':
             return 'border-green-500 shadow-green-500/50';
         case 'angry':
             return 'border-red-500 shadow-red-500/50';

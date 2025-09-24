@@ -16,6 +16,7 @@ export type FacialExpressionMappingInput = z.infer<
 const animationStates: [AnimationState, ...AnimationState[]] = [
     'neutral',
     'blink',
+    'wink',
     'smile',
     'mouthOpen',
     'talking',
