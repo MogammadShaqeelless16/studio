@@ -230,7 +230,8 @@ export function RoboFaceLiveClient() {
       }
       
       console.log("Generating audio for response...");
-      const audioResult = await getAudio({ text: responseText });
+      const currentEmotion = animationState === 'angry' || animationState === 'happy' ? animationState : 'neutral';
+      const audioResult = await getAudio({ text: responseText, emotion: currentEmotion });
       setAudioUrl(audioResult.audioDataUri);
 
     } catch (e: any) {

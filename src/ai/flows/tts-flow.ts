@@ -2,13 +2,12 @@
 'use server';
 
 /**
- * @fileOverview A flow for converting text to speech.
+ * @fileOverview A flow for converting text to speech with emotional context.
  *
- * - textToSpeech - A function that takes text and returns audio data.
+ * - textToSpeech - A function that takes text and an optional emotion, and returns audio data.
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'zod';
 import wav from 'wav';
 import { TextToSpeechInputSchema, TextToSpeechOutputSchema, type TextToSpeechInput, type TextToSpeechOutput } from '../schemas/tts-schema';
 
@@ -45,13 +44,30 @@ async function toWav(
   });
 }
 
+const getPromptForEmotion = (text: string, emotion: TextToSpeechInput['emotion']) => {
+    switch (emotion) {
+        case 'happy':
+        case 'smile':
+            return `Speak the following text in an upbeat, cheerful, and friendly tone: "${text}"`;
+        case 'angry':
+            return `Speak the following text in a slightly annoyed or stern tone: "${text}"`;
+        case 'thinking':
+             return `Speak the following text in a thoughtful or contemplative tone: "${text}"`;
+        default:
+            return text;
+    }
+}
+
+
 const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeechFlow',
     inputSchema: TextToSpeechInputSchema,
     outputSchema: TextToSpeechOutputSchema,
   },
-  async ({ text }) => {
+  async ({ text, emotion }) => {
+    const prompt = getPromptForEmotion(text, emotion);
+
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
@@ -62,7 +78,7 @@ const textToSpeechFlow = ai.defineFlow(
           },
         },
       },
-      prompt: text,
+      prompt,
     });
 
     if (!media || !media.url) {

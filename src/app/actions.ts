@@ -40,5 +40,3 @@ export async function getConversationalResponse(input: ConversationalInput): Pro
     throw new Error(`Could not get conversational response: ${e.message}`);
   }
 }
-
-    
