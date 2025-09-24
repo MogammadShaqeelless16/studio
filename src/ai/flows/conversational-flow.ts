@@ -29,11 +29,11 @@ The user has just said: "{{query}}"
 
 Analyze the user's latest query in the context of the history and determine the intent, then generate an appropriate response.
 
-1.  **Introduction Intent**: If the user is asking you to introduce yourself (e.g., "who are you?", "what can you do?"), set 'intent' to "introduction". Your response should be a brief, friendly introduction explaining that you can teach concepts in a story-driven way.
+1.  **Introduction Intent**: If the user is asking you to introduce yourself (e.g., "who are you?", "what can you do?"), set 'intent' to "introduction". Your response should be a brief, friendly introduction explaining that you can teach concepts in a story-driven way. Set the 'topic' field to null.
 
-2.  **Teaching Intent**: If the user is asking you to teach them about a specific topic (e.g., "teach me about black holes", "what is photosynthesis?"), set 'intent' to "teach". Extract the topic into the 'topic' field. Your 'response' should be a short, simple story explaining the topic for a 10-year-old, with a clear beginning, middle, and end.
+2.  **Teaching Intent**: If the user is asking you to teach them about a specific topic (e.g., "teach me about black holes", "what is photosynthesis?"), set 'intent' to "teach". You MUST extract the specific topic the user wants to learn about into the 'topic' field. Your 'response' should be a short, simple story explaining this topic for a 10-year-old, with a clear beginning, middle, and end.
 
-3.  **Chat Intent**: If the user is having a casual conversation, greeting you, or saying something that isn't a direct request for a lesson or introduction, set 'intent' to "chat". Your 'response' should be a brief, friendly, and conversational reply.
+3.  **Chat Intent**: If the user is having a casual conversation, greeting you, or saying something that isn't a direct request for a lesson or introduction, set 'intent' to "chat". Your 'response' should be a brief, friendly, and conversational reply. Set the 'topic' field to null.
 
 Your output must be only the JSON object based on these rules.
 `,
