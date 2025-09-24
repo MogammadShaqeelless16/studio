@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { CameraOff, PanelLeft, X } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff, PanelLeft, X, PhoneOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,6 +36,7 @@ export function RoboFaceLiveClient() {
   const mousePosRef = useRef({ x: 0.5, y: 0.5 });
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const speechTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const animationFrameRef = useRef<number>();
 
   const { toast } = useToast();
 
@@ -60,14 +61,16 @@ export function RoboFaceLiveClient() {
         }
 
         let finalTranscript = '';
+        let interimTranscript = '';
         for (let i = 0; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
             finalTranscript += event.results[i][0].transcript;
           } else {
-            setTranscript(prev => prev + event.results[i][0].transcript);
+            interimTranscript += event.results[i][0].transcript;
           }
         }
-        setTranscript(finalTranscript);
+        setTranscript(finalTranscript + interimTranscript);
+
 
         if (finalTranscript.trim()) {
           speechTimeoutRef.current = setTimeout(() => {
@@ -79,7 +82,7 @@ export function RoboFaceLiveClient() {
 
       recognitionRef.current.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
-        if (event.error !== 'no-speech') {
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
             toast({
               variant: 'destructive',
               title: 'Speech Recognition Error',
@@ -96,6 +99,13 @@ export function RoboFaceLiveClient() {
     } else {
       console.warn('Speech Recognition not supported in this browser.');
     }
+    
+    return () => {
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
+    }
+
   }, [toast]);
 
   const handleSelectRobot = useCallback((robotId: RobotId) => {
@@ -111,6 +121,9 @@ export function RoboFaceLiveClient() {
       setIsDetecting(false);
       if (isListening) {
         stopListening();
+      }
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
       }
     } else {
       try {
@@ -132,7 +145,7 @@ export function RoboFaceLiveClient() {
   };
 
   const startListening = () => {
-     if (!recognitionRef.current) return;
+     if (!recognitionRef.current || isListening) return;
       try {
         console.log('Starting speech recognition.');
         recognitionRef.current.start();
@@ -142,7 +155,7 @@ export function RoboFaceLiveClient() {
   };
 
   const stopListening = () => {
-    if (!recognitionRef.current) return;
+    if (!recognitionRef.current || !isListening) return;
     console.log('Stopping speech recognition.');
     recognitionRef.current.stop();
   };
@@ -185,6 +198,7 @@ export function RoboFaceLiveClient() {
     }
 
     try {
+      console.log("Getting conversational response with history:", conversationHistory);
       const result = await getConversationalResponse({ query, history: conversationHistory });
       const responseText = result.response;
       console.log('AI Response:', responseText);
@@ -207,6 +221,7 @@ export function RoboFaceLiveClient() {
         title: 'Error during conversation',
         description: 'Could not get a response. Please try again.',
       });
+      setConversationHistory(prev => [...prev, { role: 'model', text: "Sorry, I had trouble thinking of a response." }]);
       setIsGenerating(false);
     } finally {
       console.log("Finished handling conversation.");
@@ -255,7 +270,10 @@ export function RoboFaceLiveClient() {
   }, [isCameraOn, isListening]);
 
   useEffect(() => {
-    if (!isDetecting || !isCameraOn || !containerRef.current) return;
+    if (!isDetecting || !isCameraOn || !containerRef.current) {
+         if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+         return;
+    };
 
     const handleMouseMove = (event: MouseEvent) => {
       if (containerRef.current) {
@@ -268,37 +286,44 @@ export function RoboFaceLiveClient() {
     const currentContainer = containerRef.current;
     currentContainer.addEventListener('mousemove', handleMouseMove);
 
-    const detectionInterval = setInterval(async () => {
-      if (audioRef.current && !audioRef.current.paused) return;
+    const detect = async () => {
+       if (audioRef.current && !audioRef.current.paused) {
+           animationFrameRef.current = requestAnimationFrame(detect);
+           return;
+       };
 
-      // Simulate smiling when mouse is on the right, and looking around
       const { x, y } = mousePosRef.current;
       const smile = Math.max(0, (x - 0.5) * 2);
+      const mouthOpen = y > 0.6 ? (y-0.6)*2.5 : 0;
 
       const input = {
           blink: Math.random() < 0.05,
           smile: smile, 
-          mouthOpen: 0,
+          mouthOpen: mouthOpen,
           eyeGazeX: (x - 0.5) * 2,
           eyeGazeY: (y - 0.5) * 2,
       };
 
-      const result = await getRobotAnimation(input);
-      // Don't override talking animation
-      if (animationState !== 'talking') {
-        if (smile > 0.1) {
-            setAnimationState('smile');
-        } else {
+      try {
+        const result = await getRobotAnimation(input);
+        if (animationState !== 'talking') {
             setAnimationState(result.robotFaceAnimation);
         }
+      } catch (e) {
+          // console.error("Error getting animation:", e);
       }
-
-    }, 200);
+      
+      animationFrameRef.current = requestAnimationFrame(detect);
+    }
+    
+    detect();
 
     return () => {
-      clearInterval(detectionInterval);
       if (currentContainer) {
         currentContainer.removeEventListener('mousemove', handleMouseMove);
+      }
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
       }
     };
   }, [isDetecting, isCameraOn, animationState]);
@@ -313,7 +338,7 @@ export function RoboFaceLiveClient() {
 
   return (
     <div className="w-full h-full flex flex-col">
-      <audio ref={audioRef} />
+      <audio ref={audioRef} src={audioUrl || undefined} />
       <header className="p-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-gradient-to-r from-primary to-accent rounded-md flex items-center justify-center text-primary-foreground font-bold">R</div>
@@ -333,7 +358,7 @@ export function RoboFaceLiveClient() {
           ref={containerRef}
           className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 transition-all duration-300 ease-in-out relative bg-black/90"
         >
-            <div className="relative w-full h-full aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
+            <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
                 <video ref={videoRef} autoPlay playsInline muted className={`w-full h-full object-cover transition-opacity ${isCameraOn ? 'opacity-100' : 'opacity-0'}`} />
                 {!isCameraOn && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground z-10">
@@ -343,7 +368,7 @@ export function RoboFaceLiveClient() {
                 )}
             </div>
             
-            <div className="relative w-full h-full aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
+            <div className="relative w-full h-full min-h-0 aspect-video bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center pointer-events-none">
                 <RobotFace robotId={selectedRobotId} animation={animationState} />
                 {transcript && <p className="absolute bottom-4 left-4 text-white bg-black/50 p-2 rounded">{transcript}</p>}
             </div>
@@ -377,5 +402,3 @@ export function RoboFaceLiveClient() {
     </div>
   );
 }
-
-    
