@@ -12,7 +12,7 @@ import { FaceSelector } from './face-selector';
 import { RobotFace } from './robot-face';
 import type { RobotId, AnimationState } from '@/lib/types';
 import { ROBOTS } from '@/lib/types';
-import { getRobotAnimation, getStory, getAudio } from '@/app/actions';
+import { getRobotAnimation, getConversationalResponse, getAudio } from '@/app/actions';
 import { Whiteboard } from './whiteboard';
 import { Input } from './ui/input';
 
@@ -24,9 +24,9 @@ export function RoboFaceLiveClient() {
   const [isListening, setIsListening] = useState(false);
   const [selectedRobotId, setSelectedRobotId] = useState<RobotId>(ROBOTS[0].id);
   const [animationState, setAnimationState] = useState<AnimationState>('neutral');
-  const [storyTopic, setStoryTopic] = useState('');
+  const [userInput, setUserInput] = useState('');
   const [storyContent, setStoryContent] = useState('');
-  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,7 +39,6 @@ export function RoboFaceLiveClient() {
 
   useEffect(() => {
     setIsMounted(true);
-    // Check for speech recognition API
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognitionRef.current = new SpeechRecognition();
@@ -49,10 +48,8 @@ export function RoboFaceLiveClient() {
 
       recognitionRef.current.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
-        console.log('Transcript:', transcript);
-        setStoryTopic(transcript); // Use transcript to set story topic
-        // Automatically trigger story generation
-        handleGenerateStory(transcript);
+        setUserInput(transcript);
+        handleConversation(transcript);
       };
 
       recognitionRef.current.onerror = (event) => {
@@ -84,6 +81,9 @@ export function RoboFaceLiveClient() {
       }
       setIsCameraOn(false);
       setIsDetecting(false);
+      if (isListening) {
+        toggleListening(); // Stop listening if camera is turned off
+      }
     } else {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
@@ -94,7 +94,8 @@ export function RoboFaceLiveClient() {
           };
         }
         setIsCameraOn(true);
-        setIsDetecting(true); // Auto-start detection
+        setIsDetecting(true);
+        toggleListening(); // Auto-start listening
         setError(null);
       } catch (err) {
         console.error('Camera access denied:', err);
@@ -117,8 +118,12 @@ export function RoboFaceLiveClient() {
       recognitionRef.current.stop();
       setIsListening(false);
     } else {
-      recognitionRef.current.start();
-      setIsListening(true);
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (e) {
+        // Could be already started
+      }
     }
   };
   
@@ -129,36 +134,44 @@ export function RoboFaceLiveClient() {
     });
   };
 
-  const handleGenerateStory = async (topic?: string) => {
-    const currentTopic = topic || storyTopic;
-    if (!currentTopic) {
+  const handleConversation = async (query?: string) => {
+    const currentQuery = query || userInput;
+    if (!currentQuery) {
       toast({
         variant: 'destructive',
-        title: 'No Topic',
-        description: 'Please enter a topic to learn about.',
+        title: 'No Input',
+        description: 'Please say something or type a topic.',
       });
       return;
     }
-    setIsGeneratingStory(true);
+    setIsGenerating(true);
     setStoryContent('');
     setAudioUrl(null);
 
     try {
-      const storyResult = await getStory({ topic: currentTopic });
-      setStoryContent(storyResult.story);
+      const result = await getConversationalResponse({ query: currentQuery });
       
-      const audioResult = await getAudio({ text: storyResult.story });
+      const responseText = result.response;
+      if (result.intent === 'teach') {
+        setStoryContent(responseText);
+      } else {
+        // For chat or introductions, we can just show it as a toast or a temporary message
+        toast({ title: "Robo Says:", description: responseText });
+        setStoryContent(''); // Clear whiteboard for non-teaching responses
+      }
+      
+      const audioResult = await getAudio({ text: responseText });
       setAudioUrl(audioResult.audioDataUri);
 
     } catch (e) {
       console.error(e);
       toast({
         variant: 'destructive',
-        title: 'Error Generating Story',
-        description: 'Could not generate a story. Please try again.',
+        title: 'Error during conversation',
+        description: 'Could not get a response. Please try again.',
       });
     } finally {
-      setIsGeneratingStory(false);
+      setIsGenerating(false);
     }
   };
 
@@ -202,13 +215,13 @@ export function RoboFaceLiveClient() {
     currentContainer.addEventListener('mousemove', handleMouseMove);
 
     const detectionInterval = setInterval(async () => {
-      // Don't update face if AI is talking
       if (audioRef.current && !audioRef.current.paused) return;
 
       const { x, y } = mousePosRef.current;
       const input = {
         blink: Math.random() < 0.05,
-        smile: Math.random() * 0.7,
+        // Let's make smile more reactive to horizontal mouse movement
+        smile: x > 0.6 ? (x - 0.6) * 2 : (x < 0.4 ? (0.4 - x) * 2 : 0),
         mouthOpen: Math.random() < 0.1 ? Math.random() : 0,
         eyeGazeX: (x - 0.5) * 2,
         eyeGazeY: (y - 0.5) * 2,
@@ -216,7 +229,7 @@ export function RoboFaceLiveClient() {
 
       const result = await getRobotAnimation(input);
       setAnimationState(result.robotFaceAnimation);
-    }, 500);
+    }, 200); // Increased frequency for smoother animation
 
     return () => {
       clearInterval(detectionInterval);
@@ -264,7 +277,7 @@ export function RoboFaceLiveClient() {
             {isCameraOn ? <CameraOff className="mr-2" /> : <Camera className="mr-2" />}
             {isCameraOn ? 'End Call' : 'Start Call'}
           </Button>
-           <Button onClick={toggleListening} variant={isListening ? "destructive" : "outline"} size="lg">
+           <Button onClick={toggleListening} variant={isListening ? "destructive" : "outline"} size="lg" disabled={!isCameraOn}>
             {isListening ? <MicOff className="mr-2" /> : <Mic className="mr-2" />}
             {isListening ? 'Stop Listening' : 'Start Listening'}
             {isListening && <span className="ml-2 w-3 h-3 bg-red-500 rounded-full animate-pulse" />}
@@ -284,33 +297,31 @@ export function RoboFaceLiveClient() {
         </div>
 
         <div className="text-xs text-muted-foreground mt-4 text-center">
-          Note: Face detection is simulated using mouse position for eye gaze and random values for other expressions.
+          Note: Face detection is simulated. Smile by moving your mouse left or right. The AI listens automatically when the call starts.
         </div>
       </div>
       <div className="w-full flex flex-col items-center gap-6">
         <Card className="w-full h-full min-h-[400px] lg:min-h-0">
           <CardContent className="p-4 h-full">
-            <Whiteboard content={storyContent} isLoading={isGeneratingStory} />
+            <Whiteboard content={storyContent} isLoading={isGenerating} />
           </CardContent>
         </Card>
         <div className="w-full flex items-center gap-2">
             <Input
               type="text"
               placeholder="What do you want to learn about?"
-              value={storyTopic}
-              onChange={(e) => setStoryTopic(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleGenerateStory()}
-              disabled={isGeneratingStory}
+              value={userInput}
+              onChange={(e) => setUserInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleConversation()}
+              disabled={isGenerating}
               className="flex-grow"
             />
-            <Button onClick={() => handleGenerateStory()} disabled={isGeneratingStory} size="lg">
-              {isGeneratingStory ? <Loader2 className="mr-2 animate-spin" /> : <BookOpen className="mr-2" />}
-              {isGeneratingStory ? 'Teaching...' : 'Teach Me'}
+            <Button onClick={() => handleConversation()} disabled={isGenerating} size="lg">
+              {isGenerating ? <Loader2 className="mr-2 animate-spin" /> : <BookOpen className="mr-2" />}
+              {isGenerating ? 'Thinking...' : 'Ask'}
             </Button>
           </div>
       </div>
     </div>
   );
 }
-
-    

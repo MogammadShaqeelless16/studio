@@ -11,6 +11,8 @@ import {
 import type { GenerateStoryInput, GenerateStoryOutput } from '@/ai/schemas/story-schema';
 import { textToSpeech } from '@/ai/flows/tts-flow';
 import type { TextToSpeechInput, TextToSpeechOutput } from '@/ai/schemas/tts-schema';
+import { converse } from '@/ai/flows/conversational-flow';
+import type { ConversationalInput, ConversationalOutput } from '@/ai/schemas/conversational-schema';
 
 export async function getRobotAnimation(
   input: FacialExpressionMappingInput
@@ -39,5 +41,15 @@ export async function getAudio(input: TextToSpeechInput): Promise<TextToSpeechOu
   } catch(e) {
     console.error('Error in getAudio:', e);
     throw new Error("Could not generate audio.");
+  }
+}
+
+export async function getConversationalResponse(input: ConversationalInput): Promise<ConversationalOutput> {
+  try {
+    const result = await converse(input);
+    return result;
+  } catch (e) {
+    console.error('Error in getConversationalResponse:', e);
+    throw new Error('Could not get conversational response.');
   }
 }
