@@ -43,9 +43,9 @@ export function RoboFaceLiveClient() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognitionRef.current = new SpeechRecognition();
-      recognition.current.continuous = false;
+      recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognition.current.lang = 'en-US';
+      recognitionRef.current.lang = 'en-US';
 
       recognitionRef.current.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
