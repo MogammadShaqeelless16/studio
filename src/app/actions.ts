@@ -38,9 +38,9 @@ export async function getAudio(input: TextToSpeechInput): Promise<TextToSpeechOu
   try {
     const result = await textToSpeech(input);
     return result;
-  } catch(e) {
+  } catch(e: any) {
     console.error('Error in getAudio:', e);
-    throw new Error("Could not generate audio.");
+    throw new Error(`Could not generate audio: ${e.message}`);
   }
 }
 
@@ -49,8 +49,9 @@ export async function getConversationalResponse(input: ConversationalInput): Pro
     console.log("Getting conversational response for:", input.query);
     const result = await converse(input);
     return result;
-  } catch (e) {
+  } catch (e: any) {
     console.error('Error in getConversationalResponse:', e);
-    throw new Error('Could not get conversational response.');
+    // Re-throw the original error message for better debugging on the client
+    throw new Error(`Could not get conversational response: ${e.message}`);
   }
 }
