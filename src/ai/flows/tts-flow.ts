@@ -58,7 +58,7 @@ const textToSpeechFlow = ai.defineFlow(
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Luyolo' }, // Changed voice to Luyolo
+            prebuiltVoiceConfig: { voiceName: 'Luyolo' }, 
           },
         },
       },
